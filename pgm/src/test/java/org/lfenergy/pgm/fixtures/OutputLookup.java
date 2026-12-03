@@ -6,7 +6,6 @@ import org.lfenergy.pgm.output.BranchOutput;
 import org.lfenergy.pgm.output.BranchType;
 import org.lfenergy.pgm.output.Output;
 import org.lfenergy.pgm.output.SymOutput;
-import org.lfenergy.pgm.output.TerminalSide;
 
 public final class OutputLookup {
 
@@ -20,12 +19,12 @@ public final class OutputLookup {
         throw new AssertionError("Update failed: " + symOutput);
     }
 
-    public static BranchOutput branchOf(final Output output, final BranchType type, final TerminalSide side) {
+    public static BranchOutput branchOf(final Output output, final BranchType type) {
 
         return output.branches().stream()
-            .filter(branch -> branch.type() == type && branch.side() == side)
+            .filter(branch -> branch.type() == type)
             .findFirst()
-            .orElseThrow(() -> new AssertionError("No " + side + " output for " + type));
+            .orElseThrow(() -> new AssertionError("No output for " + type));
     }
 
     public static ApplianceOutput applianceOf(final Output output, final ApplianceType type) {

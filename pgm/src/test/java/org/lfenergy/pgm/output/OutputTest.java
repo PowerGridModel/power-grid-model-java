@@ -39,9 +39,8 @@ class OutputTest {
     }
 
     @Test
-    void rejectsMissingTypeOrSide() {
-        assertThrows(NullPointerException.class, () -> new BranchOutput(null, 1, TerminalSide.FROM, true, 0, 0, 0, 0));
-        assertThrows(NullPointerException.class, () -> new BranchOutput(BranchType.LINE, 1, null, true, 0, 0, 0, 0));
+    void rejectsMissingComponentType() {
+        assertThrows(NullPointerException.class, () -> new BranchOutput(null, 1, true, 0, 0, 0, 0, 0, 0, 0, 0));
         assertThrows(NullPointerException.class, () -> new ApplianceOutput(null, 1, true, 0, 0, 0, 0, 0));
     }
 }

@@ -34,7 +34,6 @@ import org.lfenergy.pgm.output.Output;
 import org.lfenergy.pgm.output.SymOutput;
 import org.lfenergy.pgm.output.SymPowerSensorOutput;
 import org.lfenergy.pgm.output.SymVoltageSensorOutput;
-import org.lfenergy.pgm.output.TerminalSide;
 import org.lfenergy.pgm.update.Measurement;
 import org.lfenergy.pgm.update.Measurement.SymPowerSensorMeasurement;
 import org.lfenergy.pgm.update.Measurement.SymVoltageSensorMeasurement;
@@ -868,10 +867,9 @@ public final class PowerGridModel implements AutoCloseable {
             final double qFrom = columns.qFrom().getAtIndex(PowerGridModelC.C_DOUBLE, i);
             final double pTo = columns.pTo().getAtIndex(PowerGridModelC.C_DOUBLE, i);
             final double qTo = columns.qTo().getAtIndex(PowerGridModelC.C_DOUBLE, i);
-            outputs.add(new BranchOutput(columns.type(), id, TerminalSide.FROM, energized, pFrom, qFrom,
-                columns.iFrom().getAtIndex(PowerGridModelC.C_DOUBLE, i), powerFactor(pFrom, qFrom)));
-            outputs.add(new BranchOutput(columns.type(), id, TerminalSide.TO, energized, pTo, qTo,
-                columns.iTo().getAtIndex(PowerGridModelC.C_DOUBLE, i), powerFactor(pTo, qTo)));
+            outputs.add(new BranchOutput(columns.type(), id, energized,
+                pFrom, qFrom, columns.iFrom().getAtIndex(PowerGridModelC.C_DOUBLE, i), powerFactor(pFrom, qFrom),
+                pTo, qTo, columns.iTo().getAtIndex(PowerGridModelC.C_DOUBLE, i), powerFactor(pTo, qTo)));
         }
     }
 

@@ -59,9 +59,10 @@ shunts are also unavailable as [power sensor targets](#power-sensor-terminals).
   in the measurements and setpoints must match across updates; their values and order can vary. Each
   result corresponds to the update at the same position in the batch.
 - **Results:** Each successful update returns immutable Java records for node voltage, per-unit voltage,
-  angle, and P/Q injection, as well as P/Q, current, and power factor for branch terminals, sources, and
-  loads. Source and load results also include PGM's apparent power (`s`, in VA). State estimation returns
-  sensor residuals (`null` for unmeasured values). Power flow returns empty sensor output lists.
+  angle, and P/Q injection. Each branch has one `BranchOutput` with P/Q, current, and power factor for
+  both terminals (for example, `pFrom()` and `pTo()`). Source and load records contain P/Q, current,
+  power factor, and PGM's apparent power (`s`, in VA). State estimation returns sensor residuals (`null`
+  for unmeasured values). Power flow returns empty sensor output lists.
 
 `CalculationOptions` exposes the solver method, error tolerance, iteration limit, and batch failure policy.
 The default options return a `SymOutput.Failure` for each failed update alongside successful results.

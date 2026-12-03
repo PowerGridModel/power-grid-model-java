@@ -14,7 +14,6 @@ import org.lfenergy.pgm.output.BranchOutput;
 import org.lfenergy.pgm.output.BranchType;
 import org.lfenergy.pgm.output.Output;
 import org.lfenergy.pgm.output.SymOutput;
-import org.lfenergy.pgm.output.TerminalSide;
 import org.lfenergy.pgm.update.Updates;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -113,39 +112,43 @@ class PowerGridModelNetworkTest {
         assertEquals(secondLoadPower, applianceOf(second, ApplianceType.SYM_LOAD).p(), 1);
 
         // And the source supplies the load plus the losses, which all pass through the line
+        final BranchOutput line = branchOf(first, BranchType.LINE);
+        final BranchOutput transformer = branchOf(first, BranchType.TRANSFORMER);
         final double firstSourcePower = applianceOf(first, ApplianceType.SOURCE).p();
         assertTrue(firstSourcePower > firstLoadPower, "the source also supplies the losses");
-        assertEquals(firstSourcePower, branchOf(first, BranchType.LINE, TerminalSide.FROM).p(), 1);
+        assertEquals(firstSourcePower, line.pFrom(), 1);
 
         // And power leaves the branches at their to-side
-        assertTrue(branchOf(first, BranchType.LINE, TerminalSide.TO).p() < 0);
-        assertTrue(branchOf(first, BranchType.TRANSFORMER, TerminalSide.TO).p() < 0);
+        assertTrue(line.pTo() < 0);
+        assertEquals(-firstLoadPower, transformer.pTo(), 1);
+        assertEquals(-loadReactivePower, transformer.qTo(), 1);
 
         // And every power factor is a valid ratio
         for (final BranchOutput branch : first.branches()) {
             assertTrue(branch.energized(), branch.type() + " energized");
-            assertTrue(branch.pf() >= 0 && branch.pf() <= 1, branch.type() + " power factor");
+            assertEquals(Math.abs(branch.pFrom()) / Math.hypot(branch.pFrom(), branch.qFrom()), branch.pfFrom(), 1e-12);
+            assertEquals(Math.abs(branch.pTo()) / Math.hypot(branch.pTo(), branch.qTo()), branch.pfTo(), 1e-12);
         }
         for (final ApplianceOutput appliance : first.appliances()) {
             assertTrue(appliance.energized(), appliance.type() + " energized");
             assertTrue(appliance.pf() >= 0 && appliance.pf() <= 1, appliance.type() + " power factor");
         }
 
-        // And every branch has a from-side and a to-side output, every appliance one output
-        assertEquals(List.of(BranchType.LINE, BranchType.LINE, BranchType.TRANSFORMER, BranchType.TRANSFORMER),
+        // And every branch and appliance has one output
+        assertEquals(List.of(BranchType.LINE, BranchType.TRANSFORMER),
             first.branches().stream().map(BranchOutput::type).toList());
-        assertEquals(List.of(TerminalSide.FROM, TerminalSide.TO, TerminalSide.FROM, TerminalSide.TO),
-            first.branches().stream().map(BranchOutput::side).toList());
-        assertEquals(List.of(LINE, LINE, TRANSFORMER, TRANSFORMER), first.branches().stream().map(BranchOutput::id).toList());
+        assertEquals(List.of(LINE, TRANSFORMER), first.branches().stream().map(BranchOutput::id).toList());
         assertEquals(List.of(ApplianceType.SOURCE, ApplianceType.SYM_LOAD),
             first.appliances().stream().map(ApplianceOutput::type).toList());
         assertEquals(List.of(SOURCE, LOAD), first.appliances().stream().map(ApplianceOutput::id).toList());
 
-        // And the current through the line matches its power at the medium voltage
-        final BranchOutput lineFrom = branchOf(first, BranchType.LINE, TerminalSide.FROM);
+        // And the currents match the power and voltage at their respective terminals
         final double lineVoltage = first.nodes().stream().filter(n -> n.id() == HV_NODE_SOURCE_SIDE).findFirst().orElseThrow().u();
-        assertEquals(Math.hypot(lineFrom.p(), lineFrom.q()) / (Math.sqrt(3) * lineVoltage),
-            lineFrom.i(), 1e-3 * lineFrom.i());
+        final double loadVoltage = first.nodes().stream().filter(n -> n.id() == LV_NODE).findFirst().orElseThrow().u();
+        assertEquals(Math.hypot(line.pFrom(), line.qFrom()) / (Math.sqrt(3) * lineVoltage),
+            line.iFrom(), 1e-3 * line.iFrom());
+        assertEquals(Math.hypot(transformer.pTo(), transformer.qTo()) / (Math.sqrt(3) * loadVoltage),
+            transformer.iTo(), 1e-3 * transformer.iTo());
 
         // And power flow reports no sensor residuals
         assertTrue(first.symVoltageSensors().isEmpty());
@@ -186,10 +189,11 @@ class PowerGridModelNetworkTest {
         // Then there is one output per update
         assertEquals(2, outputs.size());
 
-        // And every update has estimated nodes and a residual for each sensor
+        // And every update has estimated nodes, one output per branch, and a residual for each sensor
         for (final SymOutput symOutput : outputs) {
             final Output output = outputOf(symOutput);
             assertTrue(output.nodes().stream().allMatch(n -> Double.isFinite(n.u())));
+            assertEquals(List.of(LINE, TRANSFORMER), output.branches().stream().map(BranchOutput::id).toList());
             assertEquals(2, output.symVoltageSensors().size());
             assertEquals(3, output.symPowerSensors().size());
         }
