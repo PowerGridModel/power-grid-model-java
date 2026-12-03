@@ -23,8 +23,7 @@ The high-level Java API supports (symmetric) calculations.
 ### Supported inputs and results
 
 - **Grid:** Nodes, lines, two-winding transformers, sources, and symmetric loads (constant power, impedance,
-  or current). State estimation also uses symmetric voltage and power sensors. Power sensors can measure
-  either terminal of a branch, a source, or a load.
+  or current). State estimation also uses symmetric voltage and power sensors.
 - **Power flow:** Load active and reactive power (P/Q) and source reference voltage can come from the grid
   input or per-update setpoints. No sensors are required.
 - **State estimation:** The grid must define at least one voltage sensor and one power sensor, and each
@@ -41,6 +40,26 @@ The high-level Java API supports (symmetric) calculations.
 `CalculationOptions` exposes the solver method, error tolerance, iteration limit, and batch failure policy.
 The default options return a `SymOutput.Failure` for each failed update alongside successful results.
 With `continueOnBatchError` set to `false`, any failed update causes a `BatchCalculationException`.
+
+### Power sensor terminals
+
+For state estimation, `SymPowerSensor` uses `MeasuredTerminalType` to identify where P/Q is measured.
+The [PGM terminal codes](https://github.com/PowerGridModel/power-grid-model/blob/v1.13.247/power_grid_model_c/power_grid_model/include/power_grid_model/common/enum.hpp#L43-L54)
+include targets not exposed by the Java API:
+
+| Power measurement target | PGM code | Java `MeasuredTerminalType` |
+| --- | --- | --- |
+| From terminal of a line or two-winding transformer | `0` | `BRANCH_FROM` |
+| To terminal of a line or two-winding transformer | `1` | `BRANCH_TO` |
+| Source | `2` | `SOURCE` |
+| Load | `4` | `LOAD` |
+| Shunt | `3` | Not exposed |
+| Generator | `5` | Not exposed |
+| Three-winding transformer terminals 1, 2, and 3 | `6`, `7`, `8` | Not exposed |
+| Node | `9` | Not exposed |
+
+Node voltage measurements are supported through `SymVoltageSensor`; only node power measurements are
+not exposed.
 
 ### Not exposed in the high-level API
 
