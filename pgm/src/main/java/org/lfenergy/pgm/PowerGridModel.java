@@ -183,8 +183,9 @@ public final class PowerGridModel implements AutoCloseable {
 
     /**
      * Calculates state-estimation updates as one native batch, in input order.
+     * PGM checks whether the measurements make the energized grid observable.
      *
-     * @param updates measurements and setpoints per update; must contain measurements
+     * @param updates measurements and setpoints per update
      * @param options solver and batch execution settings
      */
     public List<SymOutput> calculateStateEstimation(
@@ -199,7 +200,6 @@ public final class PowerGridModel implements AutoCloseable {
             throw new IllegalArgumentException("State estimation requires iterative-linear or Newton-Raphson");
         }
         final List<Update> batch = Objects.requireNonNull(updates, "updates").updates();
-        requireStateEstimationSensors(batch);
         return calculate(batch, options, CalculationType.STATE_ESTIMATION);
     }
 
@@ -251,19 +251,6 @@ public final class PowerGridModel implements AutoCloseable {
             .filter(type::isInstance)
             .map(Setpoint::id)
             .collect(Collectors.toSet());
-    }
-
-    private void requireStateEstimationSensors(final List<Update> updates) {
-
-        if (input.symVoltageSensors().isEmpty()) {
-            throw new IllegalArgumentException("State estimation requires at least one voltage sensor in the input");
-        }
-        if (input.symPowerSensors().isEmpty()) {
-            throw new IllegalArgumentException("State estimation requires at least one power sensor in the input");
-        }
-        if (updates.getFirst().measurements().isEmpty()) {
-            throw new IllegalArgumentException("State estimation requires measurements");
-        }
     }
 
     private List<SymOutput> calculate(

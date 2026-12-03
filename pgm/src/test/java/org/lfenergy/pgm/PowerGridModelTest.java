@@ -21,6 +21,7 @@ import org.lfenergy.pgm.update.Updates;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -285,38 +286,45 @@ class PowerGridModelTest {
     }
 
     @Test
-    void rejectsStateEstimationWithoutSensorsInInput() {
-        final Input input = singleNodeInputWithoutSensors();
-        final Updates updates = updates(
-            update(measurements(voltageMeasurement(VOLTAGE_SENSOR, 1, 400, 0.0)), setpoints()));
+    void estimatesADeEnergizedGridWithoutMeasurements() {
+        final Input input = input()
+            .with(node(NODE, 400))
+            .with(new Source(SOURCE, NODE, 1.0, 1e10, false))
+            .build();
+        final Updates updates = updates(update(measurements(), setpoints()));
 
         try (PowerGridModel model = new PowerGridModel(input)) {
-            assertThrows(IllegalArgumentException.class, () -> model.calculateStateEstimation(updates));
+            final Output output = outputOf(model.calculateStateEstimation(updates).getFirst());
+            assertFalse(output.nodes().getFirst().energized());
         }
     }
 
     @Test
-    void rejectsStateEstimationWithoutPowerSensorInInput() {
+    void estimatesStateWithOnlyVoltageMeasurements() {
         final Input input = input()
             .with(node(NODE, 400))
             .with(source(SOURCE, NODE, 1e10))
             .with(voltageSensor(VOLTAGE_SENSOR, NODE))
             .build();
         final Updates updates = updates(
-            update(measurements(voltageMeasurement(VOLTAGE_SENSOR, 1, 400, 0.0)), setpoints()));
+            update(measurements(voltageMeasurement(VOLTAGE_SENSOR, 1, 398, 0.0)), setpoints()));
 
         try (PowerGridModel model = new PowerGridModel(input)) {
-            assertThrows(IllegalArgumentException.class, () -> model.calculateStateEstimation(updates));
+            final Output output = outputOf(model.calculateStateEstimation(updates).getFirst());
+            assertEquals(398, output.nodes().getFirst().u(), 1e-3);
+            assertTrue(output.symPowerSensors().isEmpty());
         }
     }
 
     @Test
-    void rejectsStateEstimationWithoutSensorMeasurements() {
+    void reportsPgmObservabilityFailureWithoutMeasurements() {
         final Input input = singleNodeInputWithSensors();
         final Updates updates = updates(update(measurements(), setpoints(loadSetpoint(LOAD, 1_000, 200))));
 
         try (PowerGridModel model = new PowerGridModel(input)) {
-            assertThrows(IllegalArgumentException.class, () -> model.calculateStateEstimation(updates));
+            final SymOutput.Failure failure = assertInstanceOf(SymOutput.Failure.class,
+                model.calculateStateEstimation(updates).getFirst());
+            assertTrue(failure.error().contains("Not enough measurements available for state estimation"), failure.error());
         }
     }
 

@@ -52,9 +52,10 @@ shunts are also unavailable as [power sensor targets](#power-sensor-terminals).
 
 - **Power flow:** Supply each load's active and reactive power (P/Q) and each source's reference voltage
   in the model input or in every update. No sensors are required.
-- **State estimation:** The grid must define at least one voltage sensor and one power sensor, and each
-  update must contain measurements. Voltage measurements include magnitude and optional angle; power
-  measurements include P/Q. Measurements carry standard deviations, and `null` marks an unmeasured value.
+- **State estimation:** PGM checks whether the measurements make each energized island observable.
+  Power sensors are not required when voltage measurements alone are sufficient. Voltage measurements
+  include magnitude and optional angle; power measurements include P/Q. Measurements carry standard
+  deviations, and `null` marks an unmeasured value.
 - **Batches:** Both calculations accept one or more updates. The types and IDs of sensors and appliances
   in the measurements and setpoints must match across updates; their values and order can vary. Each
   result corresponds to the update at the same position in the batch.
@@ -77,6 +78,7 @@ Threading controls parallelism within a batch; the `PowerGridModel` instance its
 The default options return a `SymOutput.Failure` for each failed update alongside successful results.
 With `continueOnBatchError` set to `false`, any failed update causes a `BatchCalculationException`
 that identifies failed updates by their zero-based batch indices.
+Errors that PGM reports for the whole calculation throw an `IllegalStateException`.
 
 ### Power sensor terminals
 
