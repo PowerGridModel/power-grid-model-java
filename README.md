@@ -6,38 +6,128 @@ SPDX-License-Identifier: MPL-2.0
 
 [![Power Grid Model logo](https://raw.githubusercontent.com/PowerGridModel/.github/main/artwork/svg/color.svg)](#)
 
-# Power Grid Model template repository
+# Power Grid Model Java
 
-This is a template repository for the Power Grid Model project.
-Only common and mandatory content is included in this repository.
-The derived repositories should review and edit content relevant to the best practices and standards. 
+This library provides a high-level Java API for [Power Grid Model](https://github.com/PowerGridModel/power-grid-model)
+using its [Java FFM bindings](https://github.com/PowerGridModel/libpower-grid-model-java).
 
-## Checklist after creating a repository from this template
+## Power flow and state estimation
 
-Update the following items manually before publishing your repository:
+The high-level Java API supports (symmetric) calculations.
 
-- [ ] Rename the repository and update all references in this file.
-- [ ] Replace all `pgm-template-repo` references across the repository, especially in this README and REUSE.toml.
-- [ ] Replace the project title and description in this README.
-- [ ] Ensure all third-party licenses are present in [LICENSES](https://github.com/PowerGridModel/pgm-template-repo/tree/main/LICENSES).
-- [ ] Change the default created repo settings to align with PGM standards. Verify against existing repos. For eg. enable dependabot
-scanning, private vulnerability reporting and dependency graph creation.
+| Calculation | Java entry point | Supported solver methods |
+| --- | --- | --- |
+| Power flow | `PowerGridModel.calculatePowerFlow` | `NEWTON_RAPHSON` (default), `LINEAR`, `ITERATIVE_CURRENT`, `LINEAR_CURRENT` |
+| State estimation | `PowerGridModel.calculateStateEstimation` | `ITERATIVE_LINEAR` (default), `NEWTON_RAPHSON` |
 
-### Optional checks
+### Grid components
 
-Change these if applicable.
+The table compares the Java input records with the
+[PGM component types](https://github.com/PowerGridModel/power-grid-model/blob/v1.13.247/src/power_grid_model/_core/dataset_definitions.py)
+relevant to power flow and state estimation.
 
-- [ ] Replace Power Grid Model project-specific links (for example contributing, support, release, security, and code of conduct links) 
-with links for your project.
-- [ ] Add logos and badges corresponding to relevant pages
-- [ ] Verify [LICENSE](https://github.com/PowerGridModel/pgm-template-repo/blob/main/LICENSE) copyright holder and year(s).
-Also verify SPDX copyright headers in source and documentation files.
-- [ ] Include documents present in [Home page of PGM org](https://github.com/PowerGridModel/.github/) in documentation if they are created.
+| Component group | Supported Java records (PGM type) | PGM types not exposed |
+| --- | --- | --- |
+| Nodes | `Node` (`node`) | None |
+| Branches | `Line` (`line`), two-winding `Transformer` (`transformer`) | `asym_line`, `link`, `generic_branch`, `three_winding_transformer` |
+| Sources | `Source` (`source`) | None |
+| Loads | `SymLoad` (`sym_load`) | `asym_load` |
+| Generators | None | `sym_gen`, `asym_gen` |
+| Shunts | None | `shunt` |
+| Regulators | None | `transformer_tap_regulator`, `voltage_regulator` |
+| Voltage sensors | `SymVoltageSensor` (`sym_voltage_sensor`) | `asym_voltage_sensor` |
+| Power sensors | `SymPowerSensor` (`sym_power_sensor`) | `asym_power_sensor` |
+| Current sensors | None | `sym_current_sensor`, `asym_current_sensor` |
+
+`SymLoad` supports constant power, constant impedance, and constant current. Despite its name,
+`LoadGenType` is used only for loads in this Java API. `Source` is a separate voltage-reference component,
+not a `sym_gen` or `asym_gen` record.
+
+`Source` and `SymLoad` are the only supported appliances. Updates can set the source reference voltage
+or the load's P/Q, and both calculations return `ApplianceOutput` for these components. The Java API
+does not expose generator or shunt inputs, updates, or results in either calculation. Generators and
+shunts are also unavailable as [power sensor targets](#power-sensor-terminals).
+
+### Supported inputs and results
+
+- **Power flow:** Supply each load's active and reactive power (P/Q) and each source's reference voltage
+  in the model input or in every update. No sensors are required.
+- **State estimation:** PGM checks whether the measurements make each energized island observable.
+  Power sensors are not required when voltage measurements alone are sufficient. Voltage measurements
+  include magnitude and optional angle; power measurements include P/Q. Measurements carry standard
+  deviations, and `null` marks an unmeasured value.
+- **Batches:** Both calculations accept one or more updates. The types and IDs of sensors and appliances
+  in the measurements and setpoints must match across updates; their values and order can vary. Each
+  result corresponds to the update at the same position in the batch.
+- **Results:** Each successful update returns immutable Java records for node voltage, per-unit voltage,
+  angle, and P/Q injection. Each branch has one `BranchOutput` with P/Q, current, and power factor for
+  both terminals (for example, `pFrom()` and `pTo()`). Source and load records contain P/Q, current,
+  power factor, and PGM's apparent power (`s`, in VA). State estimation returns sensor residuals (`null`
+  for unmeasured values). Power flow returns empty sensor output lists.
+
+### Model and calculation settings
+
+System frequency is set when creating the model. `new PowerGridModel(input)` uses 50 Hz;
+use `new PowerGridModel(input, 60.0)` for a 60 Hz model. It is not a per-calculation setting.
+
+`CalculationOptions` exposes the solver method, error tolerance, iteration limit, batch failure policy,
+and native batch threading. By default (`0`), PGM chooses the thread count based on the available hardware
+threads. Use `.withThreading(-1)` for sequential execution or `.withThreading(4)` to request four threads.
+Threading controls parallelism within a batch; the `PowerGridModel` instance itself is not thread-safe.
+
+The default options return a `SymOutput.Failure` for each failed update alongside successful results.
+With `continueOnBatchError` set to `false`, any failed update causes a `BatchCalculationException`
+that identifies failed updates by their zero-based batch indices.
+Errors that PGM reports for the whole calculation throw an `IllegalStateException`.
+
+### Power sensor terminals
+
+For state estimation, `SymPowerSensor` uses `MeasuredTerminalType` to identify where P/Q is measured.
+The [PGM terminal codes](https://github.com/PowerGridModel/power-grid-model/blob/v1.13.247/power_grid_model_c/power_grid_model/include/power_grid_model/common/enum.hpp#L43-L54)
+include targets not exposed by the Java API:
+
+| Power measurement target | PGM code | Java `MeasuredTerminalType` |
+| --- | --- | --- |
+| From terminal of a line or two-winding transformer | `0` | `BRANCH_FROM` |
+| To terminal of a line or two-winding transformer | `1` | `BRANCH_TO` |
+| Source | `2` | `SOURCE` |
+| Load | `4` | `LOAD` |
+| Shunt | `3` | Not exposed |
+| Generator | `5` | Not exposed |
+| Three-winding transformer terminals 1, 2, and 3 | `6`, `7`, `8` | Not exposed |
+| Node | `9` | Not exposed |
+
+Node voltage measurements are supported through `SymVoltageSensor`; only node power measurements are
+not exposed.
+
+### Not exposed in the high-level API
+
+- Unbalanced (per-phase) power flow or state estimation, or short-circuit calculations and their voltage scaling options.
+- Per-update topology, status, or tap-position changes.
+- Automatic tap changing (`tap_changing_strategy`). A fixed `tapPos` can be set on a transformer,
+  but transformer tap regulators are not exposed.
+- Native calculation initialization and experimental feature settings. Java uses PGM's defaults.
+- A public columnar result or selection of output fields. The core writes into native column buffers, but
+  the Java API reads them into records and releases the buffers before returning.
+
+See the [three-node example](pgm/src/test/java/org/lfenergy/pgm/PowerGridModelExampleTest.java) for both
+calculations on the same grid.
+
+## Build and test
+
+With JDK 25, use the Gradle wrapper to build the library and run the tests:
+
+```sh
+java -jar gradle/wrapper/gradle-wrapper.jar build
+```
+
+Dependencies are resolved from Maven Central, and no private repository credentials are required.
+For local consumption, use the wrapper with `:pgm:publishToMavenLocal`. No remote publishing is configured.
 
 ## License
 
 This project is licensed under the Mozilla Public License, version 2.0 - see
-[LICENSE](https://github.com/PowerGridModel/pgm-template-repo/blob/main/LICENSE) for details.
+[LICENSE](LICENSE) for details.
 
 ## Licenses third-party libraries
 
@@ -45,7 +135,7 @@ This project includes third-party libraries,
 which are licensed under their own respective Open-Source licenses.
 SPDX-License-Identifier headers are used to show which license is applicable.
 The concerning license files can be found in the
-[LICENSES](https://github.com/PowerGridModel/pgm-template-repo/tree/main/LICENSES) directory.
+[LICENSES](LICENSES) directory.
 
 ## Contributing
 
