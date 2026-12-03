@@ -20,10 +20,30 @@ The high-level Java API supports (symmetric) calculations.
 | Power flow | `PowerGridModel.calculatePowerFlow` | `NEWTON_RAPHSON` (default), `LINEAR`, `ITERATIVE_CURRENT`, `LINEAR_CURRENT` |
 | State estimation | `PowerGridModel.calculateStateEstimation` | `ITERATIVE_LINEAR` (default), `NEWTON_RAPHSON` |
 
+### Grid components
+
+The table compares the Java input records with the
+[PGM component types](https://github.com/PowerGridModel/power-grid-model/blob/v1.13.247/src/power_grid_model/_core/dataset_definitions.py)
+relevant to power flow and state estimation.
+
+| Component group | Supported Java records (PGM type) | PGM types not exposed |
+| --- | --- | --- |
+| Nodes | `Node` (`node`) | None |
+| Branches | `Line` (`line`), two-winding `Transformer` (`transformer`) | `asym_line`, `link`, `generic_branch`, `three_winding_transformer` |
+| Sources and shunts | `Source` (`source`) | `shunt` |
+| Loads | `SymLoad` (`sym_load`) | `asym_load` |
+| Generators | None | `sym_gen`, `asym_gen` |
+| Regulators | None | `transformer_tap_regulator`, `voltage_regulator` |
+| Voltage sensors | `SymVoltageSensor` (`sym_voltage_sensor`) | `asym_voltage_sensor` |
+| Power sensors | `SymPowerSensor` (`sym_power_sensor`) | `asym_power_sensor` |
+| Current sensors | None | `sym_current_sensor`, `asym_current_sensor` |
+
+`SymLoad` supports constant power, constant impedance, and constant current. Despite its name,
+`LoadGenType` is used only for loads in this Java API. `Source` is a separate voltage-reference component,
+not a `sym_gen` or `asym_gen` record.
+
 ### Supported inputs and results
 
-- **Grid:** Nodes, lines, two-winding transformers, sources, and symmetric loads (constant power, impedance,
-  or current). State estimation also uses symmetric voltage and power sensors.
 - **Power flow:** Load active and reactive power (P/Q) and source reference voltage can come from the grid
   input or per-update setpoints. No sensors are required.
 - **State estimation:** The grid must define at least one voltage sensor and one power sensor, and each
@@ -64,7 +84,6 @@ not exposed.
 ### Not exposed in the high-level API
 
 - Unbalanced (per-phase) power flow or state estimation.
-- Additional component types such as shunts, generators, three-winding transformers, and current sensors.
 - Per-update topology, status, or tap-position changes, or native controls such as threading and automatic
   tap-changing strategy.
 - A public columnar result or selection of output fields. The core writes into native column buffers, but
