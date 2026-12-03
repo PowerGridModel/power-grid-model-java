@@ -30,9 +30,10 @@ relevant to power flow and state estimation.
 | --- | --- | --- |
 | Nodes | `Node` (`node`) | None |
 | Branches | `Line` (`line`), two-winding `Transformer` (`transformer`) | `asym_line`, `link`, `generic_branch`, `three_winding_transformer` |
-| Sources and shunts | `Source` (`source`) | `shunt` |
+| Sources | `Source` (`source`) | None |
 | Loads | `SymLoad` (`sym_load`) | `asym_load` |
 | Generators | None | `sym_gen`, `asym_gen` |
+| Shunts | None | `shunt` |
 | Regulators | None | `transformer_tap_regulator`, `voltage_regulator` |
 | Voltage sensors | `SymVoltageSensor` (`sym_voltage_sensor`) | `asym_voltage_sensor` |
 | Power sensors | `SymPowerSensor` (`sym_power_sensor`) | `asym_power_sensor` |
@@ -41,6 +42,11 @@ relevant to power flow and state estimation.
 `SymLoad` supports constant power, constant impedance, and constant current. Despite its name,
 `LoadGenType` is used only for loads in this Java API. `Source` is a separate voltage-reference component,
 not a `sym_gen` or `asym_gen` record.
+
+`Source` and `SymLoad` are the only supported appliances. Updates can set the source reference voltage
+or the load's P/Q, and both calculations return `ApplianceOutput` for these components. The Java API
+does not expose generator or shunt inputs, updates, or results in either calculation. Generators and
+shunts are also unavailable as [power sensor targets](#power-sensor-terminals).
 
 ### Supported inputs and results
 
