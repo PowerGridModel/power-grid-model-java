@@ -43,9 +43,18 @@ class OutputTest {
     }
 
     @Test
+    void retainsSuppliedApparentPowerWithoutRecalculatingIt() {
+        final double apparentPower = Math.nextUp(5.0);
+        final ApplianceOutput output = new ApplianceOutput(ApplianceType.SYM_LOAD, 1, true, 3, 4, 1, apparentPower, 0.6);
+
+        assertEquals(apparentPower, output.s());
+        assertEquals(0.6, output.pf());
+    }
+
+    @Test
     void rejectsMissingTypeOrSide() {
         assertThrows(NullPointerException.class, () -> new BranchOutput(null, 1, TerminalSide.FROM, true, 0, 0, 0, 0));
         assertThrows(NullPointerException.class, () -> new BranchOutput(BranchType.LINE, 1, null, true, 0, 0, 0, 0));
-        assertThrows(NullPointerException.class, () -> new ApplianceOutput(null, 1, true, 0, 0, 0, 0));
+        assertThrows(NullPointerException.class, () -> new ApplianceOutput(null, 1, true, 0, 0, 0, 0, 0));
     }
 }

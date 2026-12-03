@@ -818,6 +818,7 @@ public final class PowerGridModel implements AutoCloseable {
             addOutputAttribute(handle, output, arena, component, "p", Double.BYTES, count, scenarios),
             addOutputAttribute(handle, output, arena, component, "q", Double.BYTES, count, scenarios),
             addOutputAttribute(handle, output, arena, component, "i", Double.BYTES, count, scenarios),
+            addOutputAttribute(handle, output, arena, component, "s", Double.BYTES, count, scenarios),
             addOutputAttribute(handle, output, arena, component, "pf", Double.BYTES, count, scenarios)));
     }
 
@@ -891,6 +892,7 @@ public final class PowerGridModel implements AutoCloseable {
                 columns.p().getAtIndex(PowerGridModelC.C_DOUBLE, i),
                 columns.q().getAtIndex(PowerGridModelC.C_DOUBLE, i),
                 columns.i().getAtIndex(PowerGridModelC.C_DOUBLE, i),
+                columns.s().getAtIndex(PowerGridModelC.C_DOUBLE, i),
                 columns.pf().getAtIndex(PowerGridModelC.C_DOUBLE, i)));
         }
     }
@@ -951,6 +953,7 @@ public final class PowerGridModel implements AutoCloseable {
         MemorySegment p,
         MemorySegment q,
         MemorySegment i,
+        MemorySegment s,
         MemorySegment pf
     ) {
 

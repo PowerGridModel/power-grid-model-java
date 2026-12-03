@@ -54,8 +54,8 @@ not a `sym_gen` or `asym_gen` record.
   preserve the update order and timestamps.
 - **Results:** Each successful update returns immutable Java records for node voltage, per-unit voltage,
   angle, and P/Q injection, as well as P/Q, current, and power factor for branch terminals, sources, and
-  loads. State estimation also returns sensor residuals (`null` for unmeasured values). Power flow returns
-  empty sensor output lists.
+  loads. Source and load results also include PGM's apparent power (`s`, in VA). State estimation returns
+  sensor residuals (`null` for unmeasured values). Power flow returns empty sensor output lists.
 
 `CalculationOptions` exposes the solver method, error tolerance, iteration limit, and batch failure policy.
 The default options return a `SymOutput.Failure` for each failed update alongside successful results.

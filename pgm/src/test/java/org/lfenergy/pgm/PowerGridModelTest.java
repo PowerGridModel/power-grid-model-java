@@ -101,21 +101,29 @@ class PowerGridModelTest {
         // Then there is one output per update, in order, carrying the timestamp
         assertEquals(List.of(FIRST, SECOND), outputs.stream().map(SymOutput::timestamp).toList());
 
-        // And the load reflects the values of its own update
-        final ApplianceOutput firstLoad = applianceOf(outputOf(outputs.get(0)), ApplianceType.SYM_LOAD);
+        // And the appliance results reflect the values of their own update
+        final Output firstOutput = outputOf(outputs.get(0));
+        final Output secondOutput = outputOf(outputs.get(1));
+        final double firstApparentPower = Math.hypot(firstActivePower, reactivePower);
+        final double secondApparentPower = Math.hypot(secondActivePower, reactivePower);
+        final ApplianceOutput firstLoad = applianceOf(firstOutput, ApplianceType.SYM_LOAD);
         assertEquals(LOAD, firstLoad.id());
         assertEquals(firstActivePower, firstLoad.p(), 1);
         assertEquals(reactivePower, firstLoad.q(), 1);
-        assertEquals(firstActivePower / Math.hypot(firstActivePower, reactivePower), firstLoad.pf(), 1e-3);
+        assertEquals(firstApparentPower, firstLoad.s(), 1);
+        assertEquals(firstActivePower / firstApparentPower, firstLoad.pf(), 1e-3);
 
-        final ApplianceOutput secondLoad = applianceOf(outputOf(outputs.get(1)), ApplianceType.SYM_LOAD);
+        final ApplianceOutput secondLoad = applianceOf(secondOutput, ApplianceType.SYM_LOAD);
         assertEquals(secondActivePower, secondLoad.p(), 1);
         assertEquals(reactivePower, secondLoad.q(), 1);
-        assertEquals(secondActivePower / Math.hypot(secondActivePower, reactivePower), secondLoad.pf(), 1e-3);
+        assertEquals(secondApparentPower, secondLoad.s(), 1);
+        assertEquals(secondActivePower / secondApparentPower, secondLoad.pf(), 1e-3);
+        assertEquals(firstApparentPower, applianceOf(firstOutput, ApplianceType.SOURCE).s(), 1);
+        assertEquals(secondApparentPower, applianceOf(secondOutput, ApplianceType.SOURCE).s(), 1);
 
         // And the current of the load matches its apparent power at the node voltage
-        final double voltage = outputOf(outputs.get(0)).nodes().getFirst().u();
-        assertEquals(Math.hypot(firstActivePower, reactivePower) / (Math.sqrt(3) * voltage), firstLoad.i(), 1e-3);
+        final double voltage = firstOutput.nodes().getFirst().u();
+        assertEquals(firstApparentPower / (Math.sqrt(3) * voltage), firstLoad.i(), 1e-3);
 
         // And power flow reports no sensor residuals, although the input has sensors
         for (final SymOutput symOutput : outputs) {
@@ -191,10 +199,12 @@ class PowerGridModelTest {
 
         // Then the estimated load follows the measurement of each update
         assertEquals(List.of(FIRST, SECOND), outputs.stream().map(SymOutput::timestamp).toList());
-        assertEquals(firstActivePower,
-            applianceOf(outputOf(outputs.get(0)), ApplianceType.SYM_LOAD).p(), 1);
-        assertEquals(secondActivePower,
-            applianceOf(outputOf(outputs.get(1)), ApplianceType.SYM_LOAD).p(), 1);
+        final ApplianceOutput firstLoad = applianceOf(outputOf(outputs.get(0)), ApplianceType.SYM_LOAD);
+        final ApplianceOutput secondLoad = applianceOf(outputOf(outputs.get(1)), ApplianceType.SYM_LOAD);
+        assertEquals(firstActivePower, firstLoad.p(), 1);
+        assertEquals(secondActivePower, secondLoad.p(), 1);
+        assertEquals(Math.hypot(firstActivePower, reactivePower), firstLoad.s(), 1);
+        assertEquals(Math.hypot(secondActivePower, reactivePower), secondLoad.s(), 1);
 
         // And the residuals of the sensors are known
         for (final SymOutput symOutput : outputs) {

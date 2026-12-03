@@ -11,6 +11,7 @@ import java.util.Objects;
  * @param p         active power, in W
  * @param q         reactive power, in var
  * @param i         current, in A
+ * @param s         apparent power as returned by PGM, in VA
  * @param pf        power factor as calculated by PGM
  */
 public record ApplianceOutput(
@@ -20,6 +21,7 @@ public record ApplianceOutput(
     double p,
     double q,
     double i,
+    double s,
     double pf
 ) {
     public ApplianceOutput {
