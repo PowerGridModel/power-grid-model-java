@@ -1,6 +1,5 @@
 package org.lfenergy.pgm;
 
-import java.time.Instant;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -51,7 +50,7 @@ class PowerGridModelExampleTest {
             .build();
 
         // And one update with the values the sensors measured
-        final Updates updates = updates(update(Instant.EPOCH,
+        final Updates updates = updates(update(
             measurements(
                 voltageMeasurement(11, 1.0, 10_489.37, 0.0),
                 voltageMeasurement(12, 1.0, 9_997.32, 0.0),

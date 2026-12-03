@@ -56,8 +56,8 @@ shunts are also unavailable as [power sensor targets](#power-sensor-terminals).
   update must contain measurements. Voltage measurements include magnitude and optional angle; power
   measurements include P/Q. Measurements carry standard deviations, and `null` marks an unmeasured value.
 - **Batches:** Both calculations accept one or more updates. The types and IDs of sensors and appliances
-  in the measurements and setpoints must match across updates; their values and order can vary. Results
-  preserve the update order and timestamps.
+  in the measurements and setpoints must match across updates; their values and order can vary. Each
+  result corresponds to the update at the same position in the batch.
 - **Results:** Each successful update returns immutable Java records for node voltage, per-unit voltage,
   angle, and P/Q injection, as well as P/Q, current, and power factor for branch terminals, sources, and
   loads. Source and load results also include PGM's apparent power (`s`, in VA). State estimation returns
@@ -65,7 +65,8 @@ shunts are also unavailable as [power sensor targets](#power-sensor-terminals).
 
 `CalculationOptions` exposes the solver method, error tolerance, iteration limit, and batch failure policy.
 The default options return a `SymOutput.Failure` for each failed update alongside successful results.
-With `continueOnBatchError` set to `false`, any failed update causes a `BatchCalculationException`.
+With `continueOnBatchError` set to `false`, any failed update causes a `BatchCalculationException`
+that identifies failed updates by their zero-based batch indices.
 
 ### Power sensor terminals
 

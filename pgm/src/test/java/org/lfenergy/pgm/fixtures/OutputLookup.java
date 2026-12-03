@@ -14,7 +14,7 @@ public final class OutputLookup {
 
     public static Output outputOf(final SymOutput symOutput) {
 
-        if (symOutput instanceof SymOutput.Success(var timestamp, var output)) {
+        if (symOutput instanceof SymOutput.Success(var output)) {
             return output;
         }
         throw new AssertionError("Update failed: " + symOutput);

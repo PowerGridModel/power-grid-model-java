@@ -1,6 +1,5 @@
 package org.lfenergy.pgm.fixtures;
 
-import java.time.Instant;
 import java.util.List;
 
 import org.lfenergy.pgm.update.Measurement;
@@ -67,12 +66,11 @@ public final class UpdateFixtures {
     }
 
     public static Update update(
-        final Instant timestamp,
         final List<Measurement> measurements,
         final List<Setpoint> setpoints
     ) {
 
-        return new Update(timestamp, measurements, setpoints);
+        return new Update(measurements, setpoints);
     }
 
     public static Updates updates(final Update... updates) {

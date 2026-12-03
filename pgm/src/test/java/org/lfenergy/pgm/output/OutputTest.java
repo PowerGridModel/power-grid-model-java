@@ -1,6 +1,5 @@
 package org.lfenergy.pgm.output;
 
-import java.time.Instant;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -25,21 +24,9 @@ class OutputTest {
     }
 
     @Test
-    void keepsTheTimestampOfSucceededAndFailedUpdates() {
-        final Instant timestamp = Instant.parse("2026-10-12T10:00:00Z");
-        final SymOutput success = new SymOutput.Success(timestamp, new Output(List.of()));
-        final SymOutput failure = new SymOutput.Failure(timestamp, "Iteration failed to converge");
-
-        assertEquals(timestamp, success.timestamp());
-        assertEquals(timestamp, failure.timestamp());
-    }
-
-    @Test
     void rejectsMissingOutcome() {
-        final Instant timestamp = Instant.parse("2026-10-12T10:00:00Z");
-
-        assertThrows(NullPointerException.class, () -> new SymOutput.Success(timestamp, null));
-        assertThrows(NullPointerException.class, () -> new SymOutput.Failure(timestamp, null));
+        assertThrows(NullPointerException.class, () -> new SymOutput.Success(null));
+        assertThrows(NullPointerException.class, () -> new SymOutput.Failure(null));
     }
 
     @Test

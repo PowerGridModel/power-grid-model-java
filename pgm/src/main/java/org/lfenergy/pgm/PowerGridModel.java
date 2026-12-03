@@ -284,8 +284,7 @@ public final class PowerGridModel implements AutoCloseable {
                 final Map<Integer, String> failures = failedUpdates(handle);
                 if (!failures.isEmpty() && !options.continueOnBatchError()) {
                     throw new BatchCalculationException(failures.entrySet().stream()
-                        .map(f -> new BatchCalculationException.FailedUpdate(
-                            f.getKey(), updates.get(f.getKey()).timestamp(), f.getValue()))
+                        .map(f -> new BatchCalculationException.FailedUpdate(f.getKey(), f.getValue()))
                         .toList());
                 }
                 return readOutputs(output, updates, failures);
@@ -409,8 +408,8 @@ public final class PowerGridModel implements AutoCloseable {
             final Update update = updates.get(s);
             final @Nullable String error = failures.get(s);
             results.add(error == null
-                ? new SymOutput.Success(update.timestamp(), readUpdateOutput(output, update, s, updateCount))
-                : new SymOutput.Failure(update.timestamp(), error));
+                ? new SymOutput.Success(readUpdateOutput(output, update, s, updateCount))
+                : new SymOutput.Failure(error));
         }
         return List.copyOf(results);
     }

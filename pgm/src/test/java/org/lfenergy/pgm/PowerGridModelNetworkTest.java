@@ -1,6 +1,5 @@
 package org.lfenergy.pgm;
 
-import java.time.Instant;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -57,9 +56,6 @@ class PowerGridModelNetworkTest {
     private static final int HV_VOLTAGE_SENSOR = 17;
     private static final int LV_VOLTAGE_SENSOR = 18;
 
-    private static final Instant FIRST = Instant.parse("2026-10-12T10:00:00Z");
-    private static final Instant SECOND = Instant.parse("2026-10-12T10:15:00Z");
-
     private static Input feeder() {
 
         return input()
@@ -86,12 +82,12 @@ class PowerGridModelNetworkTest {
         final double secondLoadPower = 200_000;
         final double loadReactivePower = 10_000;
         final Updates updates = updates(
-            update(FIRST,
+            update(
                 measurements(),
                 setpoints(
                     sourceSetpoint(SOURCE, 1.0),
                     loadSetpoint(LOAD, firstLoadPower, loadReactivePower))),
-            update(SECOND,
+            update(
                 measurements(),
                 setpoints(
                     sourceSetpoint(SOURCE, 1.0),
@@ -164,7 +160,7 @@ class PowerGridModelNetworkTest {
         final double secondPower = 200_000;
         final double reactivePower = 10_000;
         final Updates updates = updates(
-            update(FIRST,
+            update(
                 measurements(
                     voltageMeasurement(HV_VOLTAGE_SENSOR, 10, 10_500, 0.0),
                     voltageMeasurement(LV_VOLTAGE_SENSOR, 1, 400),
@@ -172,7 +168,7 @@ class PowerGridModelNetworkTest {
                     powerMeasurement(LINE_POWER_SENSOR, firstPower, reactivePower, 100, 100),
                     powerMeasurement(SOURCE_POWER_SENSOR, firstPower, reactivePower, 100, 100)),
                 setpoints()),
-            update(SECOND,
+            update(
                 measurements(
                     voltageMeasurement(HV_VOLTAGE_SENSOR, 10, 10_500, 0.0),
                     voltageMeasurement(LV_VOLTAGE_SENSOR, 1, 400),
@@ -187,8 +183,8 @@ class PowerGridModelNetworkTest {
             outputs = model.calculateStateEstimation(updates);
         }
 
-        // Then the outputs keep the timestamps of the updates
-        assertEquals(List.of(FIRST, SECOND), outputs.stream().map(SymOutput::timestamp).toList());
+        // Then there is one output per update
+        assertEquals(2, outputs.size());
 
         // And every update has estimated nodes and a residual for each sensor
         for (final SymOutput symOutput : outputs) {
@@ -208,7 +204,7 @@ class PowerGridModelNetworkTest {
     void acceptsExplicitCalculationOptions() {
         // Given updates with sensor values and options that name a method, tolerance and iteration limit
         final Input input = feeder();
-        final Updates updates = updates(update(FIRST,
+        final Updates updates = updates(update(
             measurements(
                 voltageMeasurement(HV_VOLTAGE_SENSOR, 10, 10_500, 0.0),
                 voltageMeasurement(LV_VOLTAGE_SENSOR, 1, 400),
@@ -247,7 +243,7 @@ class PowerGridModelNetworkTest {
             .with(new Source(SOURCE, HV_NODE_SOURCE_SIDE, 1.0, null, true))
             .with(constantPowerLoad(LOAD, LV_NODE))
             .build();
-        final Updates updates = updates(update(FIRST, measurements(), setpoints(loadSetpoint(LOAD, 100_000, 10_000))));
+        final Updates updates = updates(update(measurements(), setpoints(loadSetpoint(LOAD, 100_000, 10_000))));
 
         final Output explicitOutput;
         try (PowerGridModel model = new PowerGridModel(explicit)) {
@@ -267,8 +263,8 @@ class PowerGridModelNetworkTest {
     private static Updates oneFeasibleAndOneInfeasibleUpdate() {
 
         return updates(
-            update(FIRST, measurements(), setpoints(sourceSetpoint(SOURCE, 1.0), loadSetpoint(LOAD, 100_000, 10_000))),
-            update(SECOND, measurements(), setpoints(sourceSetpoint(SOURCE, 1.0), loadSetpoint(LOAD, 1e12, 1e11))));
+            update(measurements(), setpoints(sourceSetpoint(SOURCE, 1.0), loadSetpoint(LOAD, 100_000, 10_000))),
+            update(measurements(), setpoints(sourceSetpoint(SOURCE, 1.0), loadSetpoint(LOAD, 1e12, 1e11))));
     }
 
     @Test
@@ -282,8 +278,8 @@ class PowerGridModelNetworkTest {
             outputs = model.calculatePowerFlow(updates);
         }
 
-        // Then the first update succeeds and the second fails with PGM's message, both keeping their timestamp
-        assertEquals(List.of(FIRST, SECOND), outputs.stream().map(SymOutput::timestamp).toList());
+        // Then the first update succeeds and the second fails with PGM's message
+        assertEquals(2, outputs.size());
         assertEquals(100_000, applianceOf(outputOf(outputs.get(0)), ApplianceType.SYM_LOAD).p(), 1);
         final SymOutput.Failure failure = assertInstanceOf(SymOutput.Failure.class, outputs.get(1));
         assertTrue(!failure.error().isBlank());
@@ -301,7 +297,7 @@ class PowerGridModelNetworkTest {
             exception = assertThrows(BatchCalculationException.class, () -> model.calculatePowerFlow(updates, options));
 
             // Then the model can still be used afterwards
-            final Updates feasible = updates(update(FIRST, measurements(),
+            final Updates feasible = updates(update(measurements(),
                 setpoints(sourceSetpoint(SOURCE, 1.0), loadSetpoint(LOAD, 100_000, 10_000))));
             assertEquals(1, model.calculatePowerFlow(feasible).size());
         }
@@ -310,7 +306,6 @@ class PowerGridModelNetworkTest {
         assertEquals(1, exception.failedUpdates().size());
         final BatchCalculationException.FailedUpdate failed = exception.failedUpdates().getFirst();
         assertEquals(1, failed.index());
-        assertEquals(SECOND, failed.timestamp());
-        assertTrue(exception.getMessage().contains(failed.error()));
+        assertTrue(exception.getMessage().contains("#1: " + failed.error()));
     }
 }
