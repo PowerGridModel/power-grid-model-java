@@ -50,8 +50,8 @@ shunts are also unavailable as [power sensor targets](#power-sensor-terminals).
 
 ### Supported inputs and results
 
-- **Power flow:** Load active and reactive power (P/Q) and source reference voltage can come from the grid
-  input or per-update setpoints. No sensors are required.
+- **Power flow:** Supply each load's active and reactive power (P/Q) and each source's reference voltage
+  in the model input or in every update. No sensors are required.
 - **State estimation:** The grid must define at least one voltage sensor and one power sensor, and each
   update must contain measurements. Voltage measurements include magnitude and optional angle; power
   measurements include P/Q. Measurements carry standard deviations, and `null` marks an unmeasured value.

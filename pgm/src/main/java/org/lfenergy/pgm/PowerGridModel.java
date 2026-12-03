@@ -218,8 +218,9 @@ public final class PowerGridModel implements AutoCloseable {
     }
 
     /**
-     * Power flow needs the power of every load and the reference voltage of every source, from the input or
-     * from a setpoint. Every update has the same setpoints, so the first one is checked.
+     * Power flow needs active and reactive power for each load and a reference voltage for each source.
+     * Values missing from the model input must be supplied in every update. Updates cover the same
+     * components, so only the first one is checked.
      */
     private void requirePowerFlowValues(final List<Update> updates) {
 
@@ -227,14 +228,15 @@ public final class PowerGridModel implements AutoCloseable {
         for (SymLoad load : input.symLoads()) {
             if ((load.pSpecified() == null || load.qSpecified() == null) && !loadSetpoints.contains(load.id())) {
                 throw new IllegalArgumentException(
-                    "Power flow requires the power of load %d in the input or as a setpoint".formatted(load.id()));
+                    "Power flow requires active and reactive power for load %d in the model input or in its update"
+                        .formatted(load.id()));
             }
         }
         final Set<Integer> sourceSetpoints = setpointIds(updates.getFirst(), SourceSetpoint.class);
         for (Source source : input.sources()) {
             if (source.uRef() == null && !sourceSetpoints.contains(source.id())) {
                 throw new IllegalArgumentException(
-                    "Power flow requires the reference voltage of source %d in the input or as a setpoint"
+                    "Power flow requires a reference voltage for source %d in the model input or in its update"
                         .formatted(source.id()));
             }
         }

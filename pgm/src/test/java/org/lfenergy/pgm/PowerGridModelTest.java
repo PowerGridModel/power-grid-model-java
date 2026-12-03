@@ -423,7 +423,12 @@ class PowerGridModelTest {
         final Updates updates = updates(update(measurements(), setpoints()));
 
         try (PowerGridModel model = new PowerGridModel(input)) {
-            assertThrows(IllegalArgumentException.class, () -> model.calculatePowerFlow(updates));
+            final IllegalArgumentException error =
+                assertThrows(IllegalArgumentException.class, () -> model.calculatePowerFlow(updates));
+            assertEquals(
+                "Power flow requires active and reactive power for load %d in the model input or in its update"
+                    .formatted(LOAD),
+                error.getMessage());
         }
     }
 
@@ -437,7 +442,12 @@ class PowerGridModelTest {
         final Updates updates = updates(update(measurements(), setpoints(loadSetpoint(LOAD, 1_000, 200))));
 
         try (PowerGridModel model = new PowerGridModel(input)) {
-            assertThrows(IllegalArgumentException.class, () -> model.calculatePowerFlow(updates));
+            final IllegalArgumentException error =
+                assertThrows(IllegalArgumentException.class, () -> model.calculatePowerFlow(updates));
+            assertEquals(
+                "Power flow requires a reference voltage for source %d in the model input or in its update"
+                    .formatted(SOURCE),
+                error.getMessage());
         }
     }
 
