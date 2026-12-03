@@ -11,6 +11,49 @@ SPDX-License-Identifier: MPL-2.0
 This library provides a high-level Java API for [Power Grid Model](https://github.com/PowerGridModel/power-grid-model)
 using its [Java FFM bindings](https://github.com/PowerGridModel/libpower-grid-model-java).
 
+## Power flow and state estimation
+
+The high-level Java API supports (symmetric) calculations.
+
+| Calculation | Java entry point | Supported solver methods |
+| --- | --- | --- |
+| Power flow | `PowerGridModel.calculatePowerFlow` | `NEWTON_RAPHSON` (default), `LINEAR`, `ITERATIVE_CURRENT`, `LINEAR_CURRENT` |
+| State estimation | `PowerGridModel.calculateStateEstimation` | `ITERATIVE_LINEAR` (default), `NEWTON_RAPHSON` |
+
+### Supported inputs and results
+
+- **Grid:** Nodes, lines, two-winding transformers, sources, and symmetric loads (constant power, impedance,
+  or current). State estimation also uses symmetric voltage and power sensors. Power sensors can measure
+  either terminal of a branch, a source, or a load.
+- **Power flow:** Load active and reactive power (P/Q) and source reference voltage can come from the grid
+  input or per-update setpoints. No sensors are required.
+- **State estimation:** The grid must define at least one voltage sensor and one power sensor, and each
+  update must contain measurements. Voltage measurements include magnitude and optional angle; power
+  measurements include P/Q. Measurements carry standard deviations, and `null` marks an unmeasured value.
+- **Batches:** Both calculations accept one or more updates. The types and IDs of sensors and appliances
+  in the measurements and setpoints must match across updates; their values and order can vary. Results
+  preserve the update order and timestamps.
+- **Results:** Each successful update returns immutable Java records for node voltage, per-unit voltage,
+  angle, and P/Q injection, as well as P/Q, current, and power factor for branch terminals, sources, and
+  loads. State estimation also returns sensor residuals (`null` for unmeasured values). Power flow returns
+  empty sensor output lists.
+
+`CalculationOptions` exposes the solver method, error tolerance, iteration limit, and batch failure policy.
+The default options return a `SymOutput.Failure` for each failed update alongside successful results.
+With `continueOnBatchError` set to `false`, any failed update causes a `BatchCalculationException`.
+
+### Not exposed in the high-level API
+
+- Unbalanced (per-phase) power flow or state estimation.
+- Additional component types such as shunts, generators, three-winding transformers, and current sensors.
+- Per-update topology, status, or tap-position changes, or native controls such as threading and automatic
+  tap-changing strategy.
+- A public columnar result or selection of output fields. The core writes into native column buffers, but
+  the Java API reads them into records and releases the buffers before returning.
+
+See the [three-node example](pgm/src/test/java/org/lfenergy/pgm/PowerGridModelExampleTest.java) for both
+calculations on the same grid.
+
 ## Build and test
 
 With JDK 25, use the Gradle wrapper to build the library and run the tests:
