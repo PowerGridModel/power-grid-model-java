@@ -3,6 +3,8 @@ package org.lfenergy.pgm;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.lfenergy.pgm.input.Input;
 import org.lfenergy.pgm.input.Line;
 import org.lfenergy.pgm.input.MeasuredTerminalType;
@@ -271,15 +273,16 @@ class PowerGridModelNetworkTest {
             update(measurements(), setpoints(sourceSetpoint(SOURCE, 1.0), loadSetpoint(LOAD, 1e12, 1e11))));
     }
 
-    @Test
-    void returnsAFailureForAnUpdateThatCannotBeCalculatedByDefault() {
+    @ParameterizedTest
+    @ValueSource(ints = {-1, 0, 2})
+    void returnsAFailureForAnUpdateThatCannotBeCalculatedByDefault(final int threading) {
         // Given one update that can be calculated and one that cannot
         final Updates updates = oneFeasibleAndOneInfeasibleUpdate();
 
-        // When the power flow runs with the default options
+        // When the power flow runs with the default batch failure policy
         final List<SymOutput> outputs;
         try (PowerGridModel model = new PowerGridModel(feeder())) {
-            outputs = model.calculatePowerFlow(updates);
+            outputs = model.calculatePowerFlow(updates, CalculationOptions.powerFlowDefaults().withThreading(threading));
         }
 
         // Then the first update succeeds and the second fails with PGM's message
@@ -289,11 +292,12 @@ class PowerGridModelNetworkTest {
         assertTrue(!failure.error().isBlank());
     }
 
-    @Test
-    void throwsForAnUpdateThatCannotBeCalculatedWhenStoppingOnBatchErrors() {
+    @ParameterizedTest
+    @ValueSource(ints = {-1, 0, 2})
+    void throwsForAnUpdateThatCannotBeCalculatedWhenStoppingOnBatchErrors(final int threading) {
         // Given one update that can be calculated and one that cannot
         final Updates updates = oneFeasibleAndOneInfeasibleUpdate();
-        final CalculationOptions options = new CalculationOptions(CalculationMethod.NEWTON_RAPHSON, 1e-8, 20, false);
+        final CalculationOptions options = new CalculationOptions(CalculationMethod.NEWTON_RAPHSON, 1e-8, 20, false, threading);
 
         // When the power flow stops on batch errors
         final BatchCalculationException exception;

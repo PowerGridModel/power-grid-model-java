@@ -3,6 +3,8 @@ package org.lfenergy.pgm;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.lfenergy.pgm.input.Input;
 import org.lfenergy.pgm.input.LoadGenType;
 import org.lfenergy.pgm.input.MeasuredTerminalType;
@@ -69,8 +71,9 @@ class PowerGridModelTest {
             .build();
     }
 
-    @Test
-    void calculatesPowerFlowForEveryUpdateInOrder() {
+    @ParameterizedTest
+    @ValueSource(ints = {-1, 0, 2})
+    void calculatesPowerFlowForEveryUpdateInOrder(final int threading) {
         // Given an input that is created once and two updates with a different load
         final Input input = singleNodeInputWithSensors();
         final double firstActivePower = 1_000;
@@ -91,7 +94,7 @@ class PowerGridModelTest {
         // When the power flow is calculated
         final List<SymOutput> outputs;
         try (PowerGridModel model = new PowerGridModel(input)) {
-            outputs = model.calculatePowerFlow(updates);
+            outputs = model.calculatePowerFlow(updates, CalculationOptions.powerFlowDefaults().withThreading(threading));
         }
 
         // Then the appliance results reflect the values of their updates, in order
@@ -166,8 +169,9 @@ class PowerGridModelTest {
         }
     }
 
-    @Test
-    void calculatesStateEstimationForEveryUpdateInOrder() {
+    @ParameterizedTest
+    @ValueSource(ints = {-1, 0, 2})
+    void calculatesStateEstimationForEveryUpdateInOrder(final int threading) {
         // Given an input with sensors and two updates with a different measured power
         final Input input = singleNodeInputWithSensors();
         final double firstActivePower = 1_000;
@@ -188,7 +192,8 @@ class PowerGridModelTest {
         // When the state is estimated
         final List<SymOutput> outputs;
         try (PowerGridModel model = new PowerGridModel(input)) {
-            outputs = model.calculateStateEstimation(updates);
+            outputs = model.calculateStateEstimation(updates,
+                CalculationOptions.stateEstimationDefaults().withThreading(threading));
         }
 
         // Then the estimated load follows the measurement of each update, in order

@@ -156,7 +156,7 @@ public final class PowerGridModel implements AutoCloseable {
      * Calculates power-flow updates as one native batch, in input order.
      *
      * @param updates measurements and setpoints per update
-     * @param options solver and convergence settings
+     * @param options solver and batch execution settings
      */
     public List<SymOutput> calculatePowerFlow(
         final Updates updates,
@@ -185,7 +185,7 @@ public final class PowerGridModel implements AutoCloseable {
      * Calculates state-estimation updates as one native batch, in input order.
      *
      * @param updates measurements and setpoints per update; must contain measurements
-     * @param options solver and convergence settings
+     * @param options solver and batch execution settings
      */
     public List<SymOutput> calculateStateEstimation(
         final Updates updates,
@@ -310,6 +310,7 @@ public final class PowerGridModel implements AutoCloseable {
         PowerGridModelC.PGM_set_symmetric(handle, nativeOptions, PGM_SYMMETRIC);
         PowerGridModelC.PGM_set_err_tol(handle, nativeOptions, options.errorTolerance());
         PowerGridModelC.PGM_set_max_iter(handle, nativeOptions, options.maxIterations());
+        PowerGridModelC.PGM_set_threading(handle, nativeOptions, options.threading());
         ensureNoError(handle);
         return nativeOptions;
     }

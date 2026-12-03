@@ -21,6 +21,7 @@ class CalculationOptionsTest {
         assertEquals(errorTolerance, options.errorTolerance());
         assertEquals(maxIterations, options.maxIterations());
         assertFalse(options.continueOnBatchError());
+        assertEquals(0, options.threading());
     }
 
     @Test
@@ -28,6 +29,7 @@ class CalculationOptionsTest {
         final CalculationOptions options = new CalculationOptions(CalculationMethod.NEWTON_RAPHSON, 1e-6, 15, true);
 
         assertTrue(options.continueOnBatchError());
+        assertEquals(0, options.threading());
     }
 
     @Test
@@ -37,17 +39,33 @@ class CalculationOptionsTest {
     }
 
     @Test
-    void offersNewtonRaphsonAsPowerFlowDefault() {
+    void defaultsToAutomaticThreadingAndNewtonRaphsonForPowerFlow() {
         final CalculationOptions options = CalculationOptions.powerFlowDefaults();
 
         assertEquals(CalculationMethod.NEWTON_RAPHSON, options.method());
+        assertEquals(0, options.threading());
     }
 
     @Test
-    void offersIterativeLinearAsStateEstimationDefault() {
+    void defaultsToAutomaticThreadingAndIterativeLinearForStateEstimation() {
         final CalculationOptions options = CalculationOptions.stateEstimationDefaults();
 
         assertEquals(CalculationMethod.ITERATIVE_LINEAR, options.method());
+        assertEquals(0, options.threading());
+    }
+
+    @Test
+    void canChooseBatchThreadingWithoutChangingOtherOptions() {
+        final CalculationOptions options = new CalculationOptions(CalculationMethod.LINEAR, 1e-6, 15, false);
+
+        assertEquals(new CalculationOptions(CalculationMethod.LINEAR, 1e-6, 15, false, 2), options.withThreading(2));
+        assertEquals(-1, options.withThreading(-1).threading());
+        assertEquals(0, options.threading());
+    }
+
+    @Test
+    void rejectsThreadingBelowMinusOne() {
+        assertThrows(IllegalArgumentException.class, () -> CalculationOptions.powerFlowDefaults().withThreading(-2));
     }
 
     @Test

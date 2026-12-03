@@ -64,7 +64,16 @@ shunts are also unavailable as [power sensor targets](#power-sensor-terminals).
   power factor, and PGM's apparent power (`s`, in VA). State estimation returns sensor residuals (`null`
   for unmeasured values). Power flow returns empty sensor output lists.
 
-`CalculationOptions` exposes the solver method, error tolerance, iteration limit, and batch failure policy.
+### Model and calculation settings
+
+System frequency is set when creating the model. `new PowerGridModel(input)` uses 50 Hz;
+use `new PowerGridModel(input, 60.0)` for a 60 Hz model. It is not a per-calculation setting.
+
+`CalculationOptions` exposes the solver method, error tolerance, iteration limit, batch failure policy,
+and native batch threading. By default (`0`), PGM chooses the thread count based on the available hardware
+threads. Use `.withThreading(-1)` for sequential execution or `.withThreading(4)` to request four threads.
+Threading controls parallelism within a batch; the `PowerGridModel` instance itself is not thread-safe.
+
 The default options return a `SymOutput.Failure` for each failed update alongside successful results.
 With `continueOnBatchError` set to `false`, any failed update causes a `BatchCalculationException`
 that identifies failed updates by their zero-based batch indices.
@@ -91,9 +100,11 @@ not exposed.
 
 ### Not exposed in the high-level API
 
-- Unbalanced (per-phase) power flow or state estimation.
-- Per-update topology, status, or tap-position changes, or native controls such as threading and automatic
-  tap-changing strategy.
+- Unbalanced (per-phase) power flow or state estimation, or short-circuit calculations and their voltage scaling options.
+- Per-update topology, status, or tap-position changes.
+- Automatic tap changing (`tap_changing_strategy`). A fixed `tapPos` can be set on a transformer,
+  but transformer tap regulators are not exposed.
+- Native calculation initialization and experimental feature settings. Java uses PGM's defaults.
 - A public columnar result or selection of output fields. The core writes into native column buffers, but
   the Java API reads them into records and releases the buffers before returning.
 
