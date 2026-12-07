@@ -29,7 +29,8 @@ relevant to power flow and state estimation.
 | Component group | Supported Java records (PGM type) | PGM types not exposed |
 | --- | --- | --- |
 | Nodes | `Node` (`node`) | None |
-| Branches | `Line` (`line`), two-winding `Transformer` (`transformer`) | `asym_line`, `link`, `generic_branch`, `three_winding_transformer` |
+| Branches | `Line` (`line`), two-winding `Transformer` (`transformer`) | `asym_line`, `generic_branch`, `three_winding_transformer` |
+| [Links (edges)](https://github.com/PowerGridModel/power-grid-model/blob/v1.13.247/docs/user_manual/components.md#link) | None | `link` |
 | Sources | `Source` (`source`) | None |
 | Loads | `SymLoad` (`sym_load`) | `asym_load` |
 | Generators | None | `sym_gen`, `asym_gen` |
@@ -53,6 +54,8 @@ shunts are also unavailable as [power sensor targets](#power-sensor-terminals).
 - **Power flow:** Supply each load's active and reactive power (P/Q) and each source's reference voltage
   in the model input or in every update. No sensors are required.
 - **State estimation:** PGM checks whether the measurements make each energized island observable.
+  See PGM's [necessary observability condition](https://power-grid-model.readthedocs.io/en/stable/user_manual/calculations.html#necessary-observability-condition)
+  for the minimum measurement requirements.
   Power sensors are not required when voltage measurements alone are sufficient. Voltage measurements
   include magnitude and optional angle; power measurements include P/Q. Measurements carry standard
   deviations, and `null` marks an unmeasured value.
@@ -112,10 +115,8 @@ include targets not exposed by the Java API:
 | Shunt | `3` | Not exposed |
 | Generator | `5` | Not exposed |
 | Three-winding transformer terminals 1, 2, and 3 | `6`, `7`, `8` | Not exposed |
-| Node | `9` | Not exposed |
 
-Node voltage measurements are supported through `SymVoltageSensor`; only node power measurements are
-not exposed.
+Node voltage measurements are supported through `SymVoltageSensor`.
 
 ### Not exposed in the high-level API
 
