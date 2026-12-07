@@ -106,7 +106,7 @@ class PowerGridModelNetworkTest {
             final Output output = outputOf(symOutput);
             assertEquals(3, output.nodes().size());
             assertTrue(output.nodes().stream().allMatch(n -> n.energized() && n.u() > 0));
-            assertBranchApparentPower(output);
+            assertApparentPower(output);
         }
 
         // And the load draws what was set in each update
@@ -127,11 +127,9 @@ class PowerGridModelNetworkTest {
         assertEquals(-firstLoadPower, transformer.pTo(), 1);
         assertEquals(-loadReactivePower, transformer.qTo(), 1);
 
-        // And every power factor is a valid ratio
+        // And every branch and appliance is energized, with valid power factors for appliances
         for (final BranchOutput branch : first.branches()) {
             assertTrue(branch.energized(), branch.type() + " energized");
-            assertEquals(Math.abs(branch.pFrom()) / Math.hypot(branch.pFrom(), branch.qFrom()), branch.pfFrom(), 1e-12);
-            assertEquals(Math.abs(branch.pTo()) / Math.hypot(branch.pTo(), branch.qTo()), branch.pfTo(), 1e-12);
         }
         for (final ApplianceOutput appliance : first.appliances()) {
             assertTrue(appliance.energized(), appliance.type() + " energized");
@@ -198,7 +196,7 @@ class PowerGridModelNetworkTest {
             final Output output = outputOf(symOutput);
             assertTrue(output.nodes().stream().allMatch(n -> Double.isFinite(n.u())));
             assertEquals(List.of(LINE, TRANSFORMER), output.branches().stream().map(BranchOutput::id).toList());
-            assertBranchApparentPower(output);
+            assertApparentPower(output);
             assertEquals(2, output.symVoltageSensors().size());
             assertEquals(3, output.symPowerSensors().size());
         }
@@ -209,13 +207,17 @@ class PowerGridModelNetworkTest {
         assertTrue(estimatedSecond > estimatedFirst);
     }
 
-    private static void assertBranchApparentPower(final Output output) {
+    private static void assertApparentPower(final Output output) {
 
         for (final BranchOutput branch : output.branches()) {
             assertEquals(Math.hypot(branch.pFrom(), branch.qFrom()), branch.sFrom(), 1e-6,
                 branch.type() + " apparent power at the from terminal");
             assertEquals(Math.hypot(branch.pTo(), branch.qTo()), branch.sTo(), 1e-6,
                 branch.type() + " apparent power at the to terminal");
+        }
+        for (final ApplianceOutput appliance : output.appliances()) {
+            assertEquals(Math.hypot(appliance.p(), appliance.q()), appliance.s(), 1e-6,
+                appliance.type() + " apparent power");
         }
     }
 

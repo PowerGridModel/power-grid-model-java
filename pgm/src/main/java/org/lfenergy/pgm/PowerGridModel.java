@@ -851,17 +851,17 @@ public final class PowerGridModel implements AutoCloseable {
         final long perUpdate = columns.ids().byteSize() / Integer.BYTES / updateCount;
         for (long k = 0; k < perUpdate; k++) {
             final long i = updateIndex * perUpdate + k;
-            final int id = columns.ids().getAtIndex(PowerGridModelC.PGM_ID, i);
-            final boolean energized = columns.energized().getAtIndex(PowerGridModelC.C_CHAR, i) != 0;
-            final double pFrom = columns.pFrom().getAtIndex(PowerGridModelC.C_DOUBLE, i);
-            final double qFrom = columns.qFrom().getAtIndex(PowerGridModelC.C_DOUBLE, i);
-            final double pTo = columns.pTo().getAtIndex(PowerGridModelC.C_DOUBLE, i);
-            final double qTo = columns.qTo().getAtIndex(PowerGridModelC.C_DOUBLE, i);
-            outputs.add(new BranchOutput(columns.type(), id, energized,
-                pFrom, qFrom, columns.iFrom().getAtIndex(PowerGridModelC.C_DOUBLE, i),
-                columns.sFrom().getAtIndex(PowerGridModelC.C_DOUBLE, i), powerFactor(pFrom, qFrom),
-                pTo, qTo, columns.iTo().getAtIndex(PowerGridModelC.C_DOUBLE, i),
-                columns.sTo().getAtIndex(PowerGridModelC.C_DOUBLE, i), powerFactor(pTo, qTo)));
+            outputs.add(new BranchOutput(columns.type(),
+                columns.ids().getAtIndex(PowerGridModelC.PGM_ID, i),
+                columns.energized().getAtIndex(PowerGridModelC.C_CHAR, i) != 0,
+                columns.pFrom().getAtIndex(PowerGridModelC.C_DOUBLE, i),
+                columns.qFrom().getAtIndex(PowerGridModelC.C_DOUBLE, i),
+                columns.iFrom().getAtIndex(PowerGridModelC.C_DOUBLE, i),
+                columns.sFrom().getAtIndex(PowerGridModelC.C_DOUBLE, i),
+                columns.pTo().getAtIndex(PowerGridModelC.C_DOUBLE, i),
+                columns.qTo().getAtIndex(PowerGridModelC.C_DOUBLE, i),
+                columns.iTo().getAtIndex(PowerGridModelC.C_DOUBLE, i),
+                columns.sTo().getAtIndex(PowerGridModelC.C_DOUBLE, i)));
         }
     }
 
@@ -968,15 +968,6 @@ public final class PowerGridModel implements AutoCloseable {
             double first,
             double second
         );
-    }
-
-    private static double powerFactor(
-        final double activePower,
-        final double reactivePower
-    ) {
-
-        final double apparentPower = Math.hypot(activePower, reactivePower);
-        return apparentPower == 0.0 ? 0.0 : Math.abs(activePower) / apparentPower;
     }
 
     private static @Nullable SensorOutputColumns addSensorOutput(

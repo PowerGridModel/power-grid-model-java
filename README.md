@@ -61,10 +61,10 @@ shunts are also unavailable as [power sensor targets](#power-sensor-terminals).
   corresponds to the update at the same position in the batch.
 - **Results:** Each successful update returns immutable Java records for node voltage, per-unit voltage,
   angle, and P/Q injection. PGM does not return apparent power for nodes. Each branch has one `BranchOutput`
-  with P/Q, current, power factor, and PGM's apparent power (`sFrom()` and `sTo()`, in VA) at both
-  terminals. Source and load records contain P/Q, current, power factor, and PGM's apparent power
-  (`s()`, in VA). State estimation returns sensor residuals (`null` for unmeasured values). Power flow
-  returns empty sensor output lists.
+  with P/Q, current, and PGM's apparent power (`sFrom()` and `sTo()`, in VA) at both terminals. PGM does
+  not return branch power factors. Source and load records contain P/Q, current, apparent power (`s()`,
+  in VA), and PGM's power factor (`pf()`). State estimation returns sensor residuals (`null` for
+  unmeasured values). Power flow returns empty sensor output lists.
 
 ### Component updates
 

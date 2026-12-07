@@ -43,7 +43,7 @@ class OutputTest {
         final double sFrom = Math.nextUp(5.0);
         final double sTo = Math.nextUp(13.0);
         final BranchOutput output = new BranchOutput(BranchType.LINE, 1, true,
-            3, 4, 1, sFrom, 0.6, -5, -12, 2, sTo, 5.0 / 13.0);
+            3, 4, 1, sFrom, -5, -12, 2, sTo);
 
         assertEquals(sFrom, output.sFrom());
         assertEquals(sTo, output.sTo());
@@ -51,7 +51,7 @@ class OutputTest {
 
     @Test
     void rejectsMissingComponentType() {
-        assertThrows(NullPointerException.class, () -> new BranchOutput(null, 1, true, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
+        assertThrows(NullPointerException.class, () -> new BranchOutput(null, 1, true, 0, 0, 0, 0, 0, 0, 0, 0));
         assertThrows(NullPointerException.class, () -> new ApplianceOutput(null, 1, true, 0, 0, 0, 0, 0));
     }
 }
