@@ -103,8 +103,10 @@ class PowerGridModelNetworkTest {
         // Then every node is energized with a voltage
         assertEquals(2, outputs.size());
         for (final SymOutput symOutput : outputs) {
-            assertEquals(3, outputOf(symOutput).nodes().size());
-            assertTrue(outputOf(symOutput).nodes().stream().allMatch(n -> n.energized() && n.u() > 0));
+            final Output output = outputOf(symOutput);
+            assertEquals(3, output.nodes().size());
+            assertTrue(output.nodes().stream().allMatch(n -> n.energized() && n.u() > 0));
+            assertBranchApparentPower(output);
         }
 
         // And the load draws what was set in each update
@@ -196,6 +198,7 @@ class PowerGridModelNetworkTest {
             final Output output = outputOf(symOutput);
             assertTrue(output.nodes().stream().allMatch(n -> Double.isFinite(n.u())));
             assertEquals(List.of(LINE, TRANSFORMER), output.branches().stream().map(BranchOutput::id).toList());
+            assertBranchApparentPower(output);
             assertEquals(2, output.symVoltageSensors().size());
             assertEquals(3, output.symPowerSensors().size());
         }
@@ -204,6 +207,16 @@ class PowerGridModelNetworkTest {
         final double estimatedFirst = applianceOf(outputOf(outputs.get(0)), ApplianceType.SYM_LOAD).p();
         final double estimatedSecond = applianceOf(outputOf(outputs.get(1)), ApplianceType.SYM_LOAD).p();
         assertTrue(estimatedSecond > estimatedFirst);
+    }
+
+    private static void assertBranchApparentPower(final Output output) {
+
+        for (final BranchOutput branch : output.branches()) {
+            assertEquals(Math.hypot(branch.pFrom(), branch.qFrom()), branch.sFrom(), 1e-6,
+                branch.type() + " apparent power at the from terminal");
+            assertEquals(Math.hypot(branch.pTo(), branch.qTo()), branch.sTo(), 1e-6,
+                branch.type() + " apparent power at the to terminal");
+        }
     }
 
     @Test

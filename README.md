@@ -60,10 +60,11 @@ shunts are also unavailable as [power sensor targets](#power-sensor-terminals).
   in the measurements and setpoints must match across updates; their values and order can vary. Each
   result corresponds to the update at the same position in the batch.
 - **Results:** Each successful update returns immutable Java records for node voltage, per-unit voltage,
-  angle, and P/Q injection. Each branch has one `BranchOutput` with P/Q, current, and power factor for
-  both terminals (for example, `pFrom()` and `pTo()`). Source and load records contain P/Q, current,
-  power factor, and PGM's apparent power (`s`, in VA). State estimation returns sensor residuals (`null`
-  for unmeasured values). Power flow returns empty sensor output lists.
+  angle, and P/Q injection. PGM does not return apparent power for nodes. Each branch has one `BranchOutput`
+  with P/Q, current, power factor, and PGM's apparent power (`sFrom()` and `sTo()`, in VA) at both
+  terminals. Source and load records contain P/Q, current, power factor, and PGM's apparent power
+  (`s()`, in VA). State estimation returns sensor residuals (`null` for unmeasured values). Power flow
+  returns empty sensor output lists.
 
 ### Model and calculation settings
 
@@ -122,7 +123,9 @@ java -jar gradle/wrapper/gradle-wrapper.jar build
 ```
 
 Dependencies are resolved from Maven Central, and no private repository credentials are required.
-For local consumption, use the wrapper with `:pgm:publishToMavenLocal`. No remote publishing is configured.
+The Maven coordinates are `org.lfenergy.powergridmodel:power.grid.model:<version>`.
+For local consumption, use the wrapper with `:pgm:publishToMavenLocal`.
+The [release workflow](.github/workflows/release.yml) publishes to Maven Central.
 
 ## License
 

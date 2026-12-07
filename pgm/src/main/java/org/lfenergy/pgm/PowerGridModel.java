@@ -780,9 +780,11 @@ public final class PowerGridModel implements AutoCloseable {
             addOutputAttribute(handle, output, arena, component, "p_from", Double.BYTES, count, scenarios),
             addOutputAttribute(handle, output, arena, component, "q_from", Double.BYTES, count, scenarios),
             addOutputAttribute(handle, output, arena, component, "i_from", Double.BYTES, count, scenarios),
+            addOutputAttribute(handle, output, arena, component, "s_from", Double.BYTES, count, scenarios),
             addOutputAttribute(handle, output, arena, component, "p_to", Double.BYTES, count, scenarios),
             addOutputAttribute(handle, output, arena, component, "q_to", Double.BYTES, count, scenarios),
-            addOutputAttribute(handle, output, arena, component, "i_to", Double.BYTES, count, scenarios)));
+            addOutputAttribute(handle, output, arena, component, "i_to", Double.BYTES, count, scenarios),
+            addOutputAttribute(handle, output, arena, component, "s_to", Double.BYTES, count, scenarios)));
     }
 
     private static void addApplianceOutput(
@@ -858,8 +860,10 @@ public final class PowerGridModel implements AutoCloseable {
             final double pTo = columns.pTo().getAtIndex(PowerGridModelC.C_DOUBLE, i);
             final double qTo = columns.qTo().getAtIndex(PowerGridModelC.C_DOUBLE, i);
             outputs.add(new BranchOutput(columns.type(), id, energized,
-                pFrom, qFrom, columns.iFrom().getAtIndex(PowerGridModelC.C_DOUBLE, i), powerFactor(pFrom, qFrom),
-                pTo, qTo, columns.iTo().getAtIndex(PowerGridModelC.C_DOUBLE, i), powerFactor(pTo, qTo)));
+                pFrom, qFrom, columns.iFrom().getAtIndex(PowerGridModelC.C_DOUBLE, i),
+                columns.sFrom().getAtIndex(PowerGridModelC.C_DOUBLE, i), powerFactor(pFrom, qFrom),
+                pTo, qTo, columns.iTo().getAtIndex(PowerGridModelC.C_DOUBLE, i),
+                columns.sTo().getAtIndex(PowerGridModelC.C_DOUBLE, i), powerFactor(pTo, qTo)));
         }
     }
 
@@ -926,9 +930,11 @@ public final class PowerGridModel implements AutoCloseable {
         MemorySegment pFrom,
         MemorySegment qFrom,
         MemorySegment iFrom,
+        MemorySegment sFrom,
         MemorySegment pTo,
         MemorySegment qTo,
-        MemorySegment iTo
+        MemorySegment iTo,
+        MemorySegment sTo
     ) {
 
     }

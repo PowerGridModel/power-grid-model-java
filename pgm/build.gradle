@@ -52,9 +52,9 @@ publishing {
         mavenJava(MavenPublication) {
             from components.java
             groupId = 'org.lfenergy.powergridmodel'
-            artifactId = 'power-grid-model-java'
+            artifactId = 'power.grid.model'
             pom {
-                name = 'power-grid-model-java'
+                name = 'power-grid-model'
                 description = 'High-level Java API for Power Grid Model'
                 url = 'https://github.com/PowerGridModel/power-grid-model-java'
                 organization {
