@@ -2,12 +2,12 @@ package org.lfenergy.pgm.fixtures;
 
 import java.util.List;
 
-import org.lfenergy.pgm.update.Measurement;
-import org.lfenergy.pgm.update.Measurement.SymPowerSensorMeasurement;
-import org.lfenergy.pgm.update.Measurement.SymVoltageSensorMeasurement;
-import org.lfenergy.pgm.update.Setpoint;
-import org.lfenergy.pgm.update.Setpoint.SourceSetpoint;
-import org.lfenergy.pgm.update.Setpoint.SymLoadSetpoint;
+import org.lfenergy.pgm.update.ApplianceUpdate;
+import org.lfenergy.pgm.update.ApplianceUpdate.SourceUpdate;
+import org.lfenergy.pgm.update.ApplianceUpdate.SymLoadGenUpdate;
+import org.lfenergy.pgm.update.SensorUpdate;
+import org.lfenergy.pgm.update.SensorUpdate.SymPowerSensorUpdate;
+import org.lfenergy.pgm.update.SensorUpdate.SymVoltageSensorUpdate;
 import org.lfenergy.pgm.update.Update;
 import org.lfenergy.pgm.update.Updates;
 
@@ -15,36 +15,36 @@ public final class UpdateFixtures {
 
     private UpdateFixtures() { }
 
-    public static SourceSetpoint sourceSetpoint(final int id, final double uRef) {
+    public static SourceUpdate sourceUpdate(final int id, final double uRef) {
 
-        return new SourceSetpoint(id, uRef);
+        return new SourceUpdate(id, uRef);
     }
 
-    public static SymLoadSetpoint loadSetpoint(final int id, final double pSpecified, final double qSpecified) {
+    public static SymLoadGenUpdate loadUpdate(final int id, final double pSpecified, final double qSpecified) {
 
-        return new SymLoadSetpoint(id, pSpecified, qSpecified);
+        return new SymLoadGenUpdate(id, pSpecified, qSpecified);
     }
 
-    public static SymVoltageSensorMeasurement voltageMeasurement(
+    public static SymVoltageSensorUpdate voltageSensorUpdate(
         final int id,
         final double uSigma,
         final double uMeasured,
         final double uAngleMeasured
     ) {
 
-        return new SymVoltageSensorMeasurement(id, uSigma, uMeasured, uAngleMeasured);
+        return new SymVoltageSensorUpdate(id, uSigma, uMeasured, uAngleMeasured);
     }
 
-    public static SymVoltageSensorMeasurement voltageMeasurement(
+    public static SymVoltageSensorUpdate voltageSensorUpdate(
         final int id,
         final double uSigma,
         final double uMeasured
     ) {
 
-        return new SymVoltageSensorMeasurement(id, uSigma, uMeasured, null);
+        return new SymVoltageSensorUpdate(id, uSigma, uMeasured, null);
     }
 
-    public static SymPowerSensorMeasurement powerMeasurement(
+    public static SymPowerSensorUpdate powerSensorUpdate(
         final int id,
         final double pMeasured,
         final double qMeasured,
@@ -52,25 +52,25 @@ public final class UpdateFixtures {
         final double qSigma
     ) {
 
-        return new SymPowerSensorMeasurement(id, pMeasured, qMeasured, pSigma, qSigma);
+        return new SymPowerSensorUpdate(id, pMeasured, qMeasured, pSigma, qSigma);
     }
 
-    public static List<Measurement> measurements(final Measurement... measurements) {
+    public static List<SensorUpdate> sensorUpdates(final SensorUpdate... sensorUpdates) {
 
-        return List.of(measurements);
+        return List.of(sensorUpdates);
     }
 
-    public static List<Setpoint> setpoints(final Setpoint... setpoints) {
+    public static List<ApplianceUpdate> applianceUpdates(final ApplianceUpdate... applianceUpdates) {
 
-        return List.of(setpoints);
+        return List.of(applianceUpdates);
     }
 
     public static Update update(
-        final List<Measurement> measurements,
-        final List<Setpoint> setpoints
+        final List<SensorUpdate> sensorUpdates,
+        final List<ApplianceUpdate> applianceUpdates
     ) {
 
-        return new Update(measurements, setpoints);
+        return new Update(sensorUpdates, applianceUpdates);
     }
 
     public static Updates updates(final Update... updates) {

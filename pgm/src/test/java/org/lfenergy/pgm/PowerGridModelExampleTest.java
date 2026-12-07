@@ -19,12 +19,12 @@ import static org.lfenergy.pgm.fixtures.InputFixtures.powerSensor;
 import static org.lfenergy.pgm.fixtures.InputFixtures.source;
 import static org.lfenergy.pgm.fixtures.InputFixtures.voltageSensor;
 import static org.lfenergy.pgm.fixtures.OutputLookup.outputOf;
-import static org.lfenergy.pgm.fixtures.UpdateFixtures.measurements;
-import static org.lfenergy.pgm.fixtures.UpdateFixtures.powerMeasurement;
-import static org.lfenergy.pgm.fixtures.UpdateFixtures.setpoints;
+import static org.lfenergy.pgm.fixtures.UpdateFixtures.applianceUpdates;
+import static org.lfenergy.pgm.fixtures.UpdateFixtures.powerSensorUpdate;
+import static org.lfenergy.pgm.fixtures.UpdateFixtures.sensorUpdates;
 import static org.lfenergy.pgm.fixtures.UpdateFixtures.update;
 import static org.lfenergy.pgm.fixtures.UpdateFixtures.updates;
-import static org.lfenergy.pgm.fixtures.UpdateFixtures.voltageMeasurement;
+import static org.lfenergy.pgm.fixtures.UpdateFixtures.voltageSensorUpdate;
 
 class PowerGridModelExampleTest {
 
@@ -51,14 +51,14 @@ class PowerGridModelExampleTest {
 
         // And one update with the values the sensors measured
         final Updates updates = updates(update(
-            measurements(
-                voltageMeasurement(11, 1.0, 10_489.37, 0.0),
-                voltageMeasurement(12, 1.0, 9_997.32, 0.0),
-                voltageMeasurement(13, 1.0, 10_102.01, 0.0),
-                powerMeasurement(14, -1.66e7, -3.82e6, 1e3, 1e3),
-                powerMeasurement(15, -3.36e6, -1.17e6, 1e3, 1e3),
-                powerMeasurement(16, -1.33e7, -2.88e6, 1e3, 1e3)),
-            setpoints()));
+            sensorUpdates(
+                voltageSensorUpdate(11, 1.0, 10_489.37, 0.0),
+                voltageSensorUpdate(12, 1.0, 9_997.32, 0.0),
+                voltageSensorUpdate(13, 1.0, 10_102.01, 0.0),
+                powerSensorUpdate(14, -1.66e7, -3.82e6, 1e3, 1e3),
+                powerSensorUpdate(15, -3.36e6, -1.17e6, 1e3, 1e3),
+                powerSensorUpdate(16, -1.33e7, -2.88e6, 1e3, 1e3)),
+            applianceUpdates()));
 
         // When the state is estimated and the power flow is calculated on the same model
         final Output estimated;

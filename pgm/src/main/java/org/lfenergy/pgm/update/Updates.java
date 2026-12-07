@@ -10,8 +10,8 @@ import java.util.function.ToIntFunction;
 /**
  * Batch of updates applied to the grid input in one native calculation.
  *
- * <p>Every update must contain measurements for the same sensors and setpoints for the same appliances, each at
- * most once; their order is free.</p>
+ * <p>Every update must contain the same sensor and appliance type/ID pairs, each at most once.
+ * The order can vary.</p>
  */
 public record Updates(List<Update> updates) {
 
@@ -20,8 +20,8 @@ public record Updates(List<Update> updates) {
         if (updates.isEmpty()) {
             throw new IllegalArgumentException("Updates must contain at least one update");
         }
-        requireSameComponents(updates, "measurements", Update::measurements, Measurement::id);
-        requireSameComponents(updates, "setpoints", Update::setpoints, Setpoint::id);
+        requireSameComponents(updates, "sensor updates", Update::sensorUpdates, SensorUpdate::id);
+        requireSameComponents(updates, "appliance updates", Update::applianceUpdates, ApplianceUpdate::id);
     }
 
     private static <T> void requireSameComponents(

@@ -1,4 +1,4 @@
-/** Updates: per-update measurements and setpoints applied to a loaded input model. */
+/** Per-scenario updates to sensors and appliances in a loaded input model. */
 @NullMarked
 package org.lfenergy.pgm.update;
 

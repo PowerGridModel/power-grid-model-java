@@ -6,25 +6,25 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.lfenergy.pgm.fixtures.UpdateFixtures.loadSetpoint;
-import static org.lfenergy.pgm.fixtures.UpdateFixtures.measurements;
-import static org.lfenergy.pgm.fixtures.UpdateFixtures.powerMeasurement;
-import static org.lfenergy.pgm.fixtures.UpdateFixtures.setpoints;
-import static org.lfenergy.pgm.fixtures.UpdateFixtures.sourceSetpoint;
+import static org.lfenergy.pgm.fixtures.UpdateFixtures.applianceUpdates;
+import static org.lfenergy.pgm.fixtures.UpdateFixtures.loadUpdate;
+import static org.lfenergy.pgm.fixtures.UpdateFixtures.powerSensorUpdate;
+import static org.lfenergy.pgm.fixtures.UpdateFixtures.sensorUpdates;
+import static org.lfenergy.pgm.fixtures.UpdateFixtures.sourceUpdate;
 import static org.lfenergy.pgm.fixtures.UpdateFixtures.update;
 import static org.lfenergy.pgm.fixtures.UpdateFixtures.updates;
-import static org.lfenergy.pgm.fixtures.UpdateFixtures.voltageMeasurement;
+import static org.lfenergy.pgm.fixtures.UpdateFixtures.voltageSensorUpdate;
 
 class UpdatesTest {
 
     @Test
-    void acceptsUpdatesWithTheSameMeasurementsAndSetpoints() {
+    void acceptsUpdatesForTheSameComponents() {
         final Update first = update(
-            measurements(voltageMeasurement(4, 1, 400, 0.0)),
-            setpoints(loadSetpoint(2, 1_000, 200)));
+            sensorUpdates(voltageSensorUpdate(4, 1, 400, 0.0)),
+            applianceUpdates(loadUpdate(2, 1_000, 200)));
         final Update second = update(
-            measurements(voltageMeasurement(4, 1, 401, 0.0)),
-            setpoints(loadSetpoint(2, 2_000, 200)));
+            sensorUpdates(voltageSensorUpdate(4, 1, 401, 0.0)),
+            applianceUpdates(loadUpdate(2, 2_000, 200)));
 
         final Updates updates = updates(first, second);
 
@@ -32,13 +32,13 @@ class UpdatesTest {
     }
 
     @Test
-    void acceptsMeasurementsAndSetpointsInAnotherOrder() {
+    void acceptsComponentUpdatesInAnotherOrder() {
         final Update first = update(
-            measurements(voltageMeasurement(4, 1, 400, 0.0), powerMeasurement(5, 1, 1, 1, 1)),
-            setpoints(loadSetpoint(2, 1_000, 200), sourceSetpoint(3, 1.0)));
+            sensorUpdates(voltageSensorUpdate(4, 1, 400, 0.0), powerSensorUpdate(5, 1, 1, 1, 1)),
+            applianceUpdates(loadUpdate(2, 1_000, 200), sourceUpdate(3, 1.0)));
         final Update reversed = update(
-            measurements(powerMeasurement(5, 1, 1, 1, 1), voltageMeasurement(4, 1, 400, 0.0)),
-            setpoints(sourceSetpoint(3, 1.0), loadSetpoint(2, 2_000, 200)));
+            sensorUpdates(powerSensorUpdate(5, 1, 1, 1, 1), voltageSensorUpdate(4, 1, 400, 0.0)),
+            applianceUpdates(sourceUpdate(3, 1.0), loadUpdate(2, 2_000, 200)));
 
         assertEquals(2, updates(first, reversed).updates().size());
     }
@@ -46,8 +46,8 @@ class UpdatesTest {
     @Test
     void acceptsTheSameIdForDifferentKinds() {
         final Update first = update(
-            measurements(voltageMeasurement(1, 1, 400, 0.0), powerMeasurement(1, 1, 1, 1, 1)),
-            setpoints(loadSetpoint(1, 1_000, 200), sourceSetpoint(1, 1.0)));
+            sensorUpdates(voltageSensorUpdate(1, 1, 400, 0.0), powerSensorUpdate(1, 1, 1, 1, 1)),
+            applianceUpdates(loadUpdate(1, 1_000, 200), sourceUpdate(1, 1.0)));
 
         assertEquals(1, updates(first).updates().size());
     }
@@ -63,31 +63,31 @@ class UpdatesTest {
     }
 
     @Test
-    void rejectsMissingMeasurementsOrSetpoints() {
-        assertThrows(NullPointerException.class, () -> new Update(null, setpoints()));
-        assertThrows(NullPointerException.class, () -> new Update(measurements(), null));
+    void rejectsMissingUpdateLists() {
+        assertThrows(NullPointerException.class, () -> new Update(null, applianceUpdates()));
+        assertThrows(NullPointerException.class, () -> new Update(sensorUpdates(), null));
     }
 
     @Test
-    void rejectsUpdateWithFewerMeasurements() {
-        final Update first = update(measurements(voltageMeasurement(4, 1, 400, 0.0)), setpoints());
-        final Update fewer = update(measurements(), setpoints());
+    void rejectsUpdateWithFewerSensorUpdates() {
+        final Update first = update(sensorUpdates(voltageSensorUpdate(4, 1, 400, 0.0)), applianceUpdates());
+        final Update fewer = update(sensorUpdates(), applianceUpdates());
 
         assertThrows(IllegalArgumentException.class, () -> updates(first, fewer));
     }
 
     @Test
-    void rejectsUpdateWithFewerSetpoints() {
-        final Update first = update(measurements(), setpoints(loadSetpoint(2, 1_000, 200)));
-        final Update fewer = update(measurements(), setpoints());
+    void rejectsUpdateWithFewerApplianceUpdates() {
+        final Update first = update(sensorUpdates(), applianceUpdates(loadUpdate(2, 1_000, 200)));
+        final Update fewer = update(sensorUpdates(), applianceUpdates());
 
         assertThrows(IllegalArgumentException.class, () -> updates(first, fewer));
     }
 
     @Test
     void rejectsUpdateWithAnotherId() {
-        final Update first = update(measurements(), setpoints(loadSetpoint(2, 1_000, 200)));
-        final Update otherId = update(measurements(), setpoints(loadSetpoint(3, 1_000, 200)));
+        final Update first = update(sensorUpdates(), applianceUpdates(loadUpdate(2, 1_000, 200)));
+        final Update otherId = update(sensorUpdates(), applianceUpdates(loadUpdate(3, 1_000, 200)));
 
         assertThrows(IllegalArgumentException.class, () -> updates(first, otherId));
     }
@@ -95,33 +95,33 @@ class UpdatesTest {
     @Test
     void rejectsUpdateWithAnotherKindUnderTheSameId() {
         final Update first = update(
-            measurements(voltageMeasurement(1, 1, 400, 0.0)),
-            setpoints(loadSetpoint(1, 1_000, 200)));
-        final Update otherSetpointKind = update(
-            measurements(voltageMeasurement(1, 1, 400, 0.0)),
-            setpoints(sourceSetpoint(1, 1.0)));
-        final Update otherMeasurementKind = update(
-            measurements(powerMeasurement(1, 1, 1, 1, 1)),
-            setpoints(loadSetpoint(1, 1_000, 200)));
+            sensorUpdates(voltageSensorUpdate(1, 1, 400, 0.0)),
+            applianceUpdates(loadUpdate(1, 1_000, 200)));
+        final Update otherApplianceKind = update(
+            sensorUpdates(voltageSensorUpdate(1, 1, 400, 0.0)),
+            applianceUpdates(sourceUpdate(1, 1.0)));
+        final Update otherSensorKind = update(
+            sensorUpdates(powerSensorUpdate(1, 1, 1, 1, 1)),
+            applianceUpdates(loadUpdate(1, 1_000, 200)));
 
-        assertThrows(IllegalArgumentException.class, () -> updates(first, otherSetpointKind));
-        assertThrows(IllegalArgumentException.class, () -> updates(first, otherMeasurementKind));
+        assertThrows(IllegalArgumentException.class, () -> updates(first, otherApplianceKind));
+        assertThrows(IllegalArgumentException.class, () -> updates(first, otherSensorKind));
     }
 
     @Test
-    void rejectsTheSameMeasurementTwice() {
+    void rejectsTheSameSensorUpdateTwice() {
         final Update twice = update(
-            measurements(voltageMeasurement(4, 1, 400, 0.0), voltageMeasurement(4, 1, 401, 0.0)),
-            setpoints());
+            sensorUpdates(voltageSensorUpdate(4, 1, 400, 0.0), voltageSensorUpdate(4, 1, 401, 0.0)),
+            applianceUpdates());
 
         assertThrows(IllegalArgumentException.class, () -> updates(twice));
     }
 
     @Test
-    void rejectsTheSameSetpointTwice() {
+    void rejectsTheSameApplianceUpdateTwice() {
         final Update twice = update(
-            measurements(),
-            setpoints(loadSetpoint(2, 1_000, 200), loadSetpoint(2, 2_000, 200)));
+            sensorUpdates(),
+            applianceUpdates(loadUpdate(2, 1_000, 200), loadUpdate(2, 2_000, 200)));
 
         assertThrows(IllegalArgumentException.class, () -> updates(twice));
     }

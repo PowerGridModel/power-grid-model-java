@@ -3,11 +3,11 @@ package org.lfenergy.pgm.update;
 import java.util.List;
 import java.util.Objects;
 
-/** The measurements and setpoints of one update. */
-public record Update(List<Measurement> measurements, List<Setpoint> setpoints) {
+/** Sensor and appliance updates for one calculation scenario. */
+public record Update(List<SensorUpdate> sensorUpdates, List<ApplianceUpdate> applianceUpdates) {
 
     public Update {
-        measurements = List.copyOf(Objects.requireNonNull(measurements, "measurements"));
-        setpoints = List.copyOf(Objects.requireNonNull(setpoints, "setpoints"));
+        sensorUpdates = List.copyOf(Objects.requireNonNull(sensorUpdates, "sensorUpdates"));
+        applianceUpdates = List.copyOf(Objects.requireNonNull(applianceUpdates, "applianceUpdates"));
     }
 }

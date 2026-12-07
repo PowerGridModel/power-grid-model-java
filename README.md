@@ -56,15 +56,31 @@ shunts are also unavailable as [power sensor targets](#power-sensor-terminals).
   Power sensors are not required when voltage measurements alone are sufficient. Voltage measurements
   include magnitude and optional angle; power measurements include P/Q. Measurements carry standard
   deviations, and `null` marks an unmeasured value.
-- **Batches:** Both calculations accept one or more updates. The types and IDs of sensors and appliances
-  in the measurements and setpoints must match across updates; their values and order can vary. Each
-  result corresponds to the update at the same position in the batch.
+- **Batches:** Both calculations accept one or more updates. The component types and IDs in the sensor
+  and appliance update lists must match across the batch; their values and order can vary. Each result
+  corresponds to the update at the same position in the batch.
 - **Results:** Each successful update returns immutable Java records for node voltage, per-unit voltage,
   angle, and P/Q injection. PGM does not return apparent power for nodes. Each branch has one `BranchOutput`
   with P/Q, current, power factor, and PGM's apparent power (`sFrom()` and `sTo()`, in VA) at both
   terminals. Source and load records contain P/Q, current, power factor, and PGM's apparent power
   (`s()`, in VA). State estimation returns sensor residuals (`null` for unmeasured values). Power flow
   returns empty sensor output lists.
+
+### Component updates
+
+The first release focuses on batch calculations that vary load power and source reference voltage for
+power flow, or sensor readings for state estimation. Each `Update` has two lists:
+
+| `Update` accessor | Java record | PGM component | Updatable values |
+| --- | --- | --- | --- |
+| `applianceUpdates()` | `ApplianceUpdate.SymLoadGenUpdate` | `sym_load` | Specified active and reactive power |
+| `applianceUpdates()` | `ApplianceUpdate.SourceUpdate` | `source` | Reference voltage |
+| `sensorUpdates()` | `SensorUpdate.SymVoltageSensorUpdate` | `sym_voltage_sensor` | Voltage magnitude, optional angle, and standard deviation |
+| `sensorUpdates()` | `SensorUpdate.SymPowerSensorUpdate` | `sym_power_sensor` | Active and reactive power and their standard deviations |
+
+PGM supports more [component updates](https://github.com/PowerGridModel/power-grid-model/blob/v1.13.247/power_grid_model_c/power_grid_model/include/power_grid_model/auxiliary/update.hpp)
+than this Java API exposes. For example, transformer tap changes are deferred: set a fixed `tapPos` in
+the model input for the entire batch.
 
 ### Model and calculation settings
 
@@ -105,8 +121,7 @@ not exposed.
 
 - Unbalanced (per-phase) power flow or state estimation, or short-circuit calculations and their voltage scaling options.
 - Per-update topology, status, or tap-position changes.
-- Automatic tap changing (`tap_changing_strategy`). A fixed `tapPos` can be set on a transformer,
-  but transformer tap regulators are not exposed.
+- Automatic tap changing (`tap_changing_strategy`); transformer tap regulators are not exposed.
 - Native calculation initialization and experimental feature settings. Java uses PGM's defaults.
 - A public columnar result or selection of output fields. The core writes into native column buffers, but
   the Java API reads them into records and releases the buffers before returning.

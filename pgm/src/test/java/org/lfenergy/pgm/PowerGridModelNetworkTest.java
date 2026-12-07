@@ -33,14 +33,14 @@ import static org.lfenergy.pgm.fixtures.InputFixtures.voltageSensor;
 import static org.lfenergy.pgm.fixtures.OutputLookup.applianceOf;
 import static org.lfenergy.pgm.fixtures.OutputLookup.branchOf;
 import static org.lfenergy.pgm.fixtures.OutputLookup.outputOf;
-import static org.lfenergy.pgm.fixtures.UpdateFixtures.loadSetpoint;
-import static org.lfenergy.pgm.fixtures.UpdateFixtures.measurements;
-import static org.lfenergy.pgm.fixtures.UpdateFixtures.powerMeasurement;
-import static org.lfenergy.pgm.fixtures.UpdateFixtures.setpoints;
-import static org.lfenergy.pgm.fixtures.UpdateFixtures.sourceSetpoint;
+import static org.lfenergy.pgm.fixtures.UpdateFixtures.applianceUpdates;
+import static org.lfenergy.pgm.fixtures.UpdateFixtures.loadUpdate;
+import static org.lfenergy.pgm.fixtures.UpdateFixtures.powerSensorUpdate;
+import static org.lfenergy.pgm.fixtures.UpdateFixtures.sensorUpdates;
+import static org.lfenergy.pgm.fixtures.UpdateFixtures.sourceUpdate;
 import static org.lfenergy.pgm.fixtures.UpdateFixtures.update;
 import static org.lfenergy.pgm.fixtures.UpdateFixtures.updates;
-import static org.lfenergy.pgm.fixtures.UpdateFixtures.voltageMeasurement;
+import static org.lfenergy.pgm.fixtures.UpdateFixtures.voltageSensorUpdate;
 
 class PowerGridModelNetworkTest {
 
@@ -84,15 +84,15 @@ class PowerGridModelNetworkTest {
         final double loadReactivePower = 10_000;
         final Updates updates = updates(
             update(
-                measurements(),
-                setpoints(
-                    sourceSetpoint(SOURCE, 1.0),
-                    loadSetpoint(LOAD, firstLoadPower, loadReactivePower))),
+                sensorUpdates(),
+                applianceUpdates(
+                    sourceUpdate(SOURCE, 1.0),
+                    loadUpdate(LOAD, firstLoadPower, loadReactivePower))),
             update(
-                measurements(),
-                setpoints(
-                    sourceSetpoint(SOURCE, 1.0),
-                    loadSetpoint(LOAD, secondLoadPower, loadReactivePower))));
+                sensorUpdates(),
+                applianceUpdates(
+                    sourceUpdate(SOURCE, 1.0),
+                    loadUpdate(LOAD, secondLoadPower, loadReactivePower))));
 
         // When the power flow is calculated
         final List<SymOutput> outputs;
@@ -168,21 +168,21 @@ class PowerGridModelNetworkTest {
         final double reactivePower = 10_000;
         final Updates updates = updates(
             update(
-                measurements(
-                    voltageMeasurement(HV_VOLTAGE_SENSOR, 10, 10_500, 0.0),
-                    voltageMeasurement(LV_VOLTAGE_SENSOR, 1, 400),
-                    powerMeasurement(LOAD_POWER_SENSOR, firstPower, reactivePower, 100, 100),
-                    powerMeasurement(LINE_POWER_SENSOR, firstPower, reactivePower, 100, 100),
-                    powerMeasurement(SOURCE_POWER_SENSOR, firstPower, reactivePower, 100, 100)),
-                setpoints()),
+                sensorUpdates(
+                    voltageSensorUpdate(HV_VOLTAGE_SENSOR, 10, 10_500, 0.0),
+                    voltageSensorUpdate(LV_VOLTAGE_SENSOR, 1, 400),
+                    powerSensorUpdate(LOAD_POWER_SENSOR, firstPower, reactivePower, 100, 100),
+                    powerSensorUpdate(LINE_POWER_SENSOR, firstPower, reactivePower, 100, 100),
+                    powerSensorUpdate(SOURCE_POWER_SENSOR, firstPower, reactivePower, 100, 100)),
+                applianceUpdates()),
             update(
-                measurements(
-                    voltageMeasurement(HV_VOLTAGE_SENSOR, 10, 10_500, 0.0),
-                    voltageMeasurement(LV_VOLTAGE_SENSOR, 1, 400),
-                    powerMeasurement(LOAD_POWER_SENSOR, secondPower, reactivePower, 100, 100),
-                    powerMeasurement(LINE_POWER_SENSOR, secondPower, reactivePower, 100, 100),
-                    powerMeasurement(SOURCE_POWER_SENSOR, secondPower, reactivePower, 100, 100)),
-                setpoints()));
+                sensorUpdates(
+                    voltageSensorUpdate(HV_VOLTAGE_SENSOR, 10, 10_500, 0.0),
+                    voltageSensorUpdate(LV_VOLTAGE_SENSOR, 1, 400),
+                    powerSensorUpdate(LOAD_POWER_SENSOR, secondPower, reactivePower, 100, 100),
+                    powerSensorUpdate(LINE_POWER_SENSOR, secondPower, reactivePower, 100, 100),
+                    powerSensorUpdate(SOURCE_POWER_SENSOR, secondPower, reactivePower, 100, 100)),
+                applianceUpdates()));
 
         // When the state is estimated
         final List<SymOutput> outputs;
@@ -224,15 +224,15 @@ class PowerGridModelNetworkTest {
         // Given updates with sensor values and options that name a method, tolerance and iteration limit
         final Input input = feeder();
         final Updates updates = updates(update(
-            measurements(
-                voltageMeasurement(HV_VOLTAGE_SENSOR, 10, 10_500, 0.0),
-                voltageMeasurement(LV_VOLTAGE_SENSOR, 1, 400),
-                powerMeasurement(LOAD_POWER_SENSOR, 100_000, 10_000, 100, 100),
-                powerMeasurement(LINE_POWER_SENSOR, 100_000, 10_000, 100, 100),
-                powerMeasurement(SOURCE_POWER_SENSOR, 100_000, 10_000, 100, 100)),
-            setpoints(
-                sourceSetpoint(SOURCE, 1.0),
-                loadSetpoint(LOAD, 100_000, 10_000))));
+            sensorUpdates(
+                voltageSensorUpdate(HV_VOLTAGE_SENSOR, 10, 10_500, 0.0),
+                voltageSensorUpdate(LV_VOLTAGE_SENSOR, 1, 400),
+                powerSensorUpdate(LOAD_POWER_SENSOR, 100_000, 10_000, 100, 100),
+                powerSensorUpdate(LINE_POWER_SENSOR, 100_000, 10_000, 100, 100),
+                powerSensorUpdate(SOURCE_POWER_SENSOR, 100_000, 10_000, 100, 100)),
+            applianceUpdates(
+                sourceUpdate(SOURCE, 1.0),
+                loadUpdate(LOAD, 100_000, 10_000))));
         final CalculationOptions linear = new CalculationOptions(CalculationMethod.LINEAR, 1e-6, 5);
         final CalculationOptions newtonRaphson = new CalculationOptions(CalculationMethod.NEWTON_RAPHSON, 1e-6, 20);
 
@@ -262,7 +262,7 @@ class PowerGridModelNetworkTest {
             .with(new Source(SOURCE, HV_NODE_SOURCE_SIDE, 1.0, null, true))
             .with(constantPowerLoad(LOAD, LV_NODE))
             .build();
-        final Updates updates = updates(update(measurements(), setpoints(loadSetpoint(LOAD, 100_000, 10_000))));
+        final Updates updates = updates(update(sensorUpdates(), applianceUpdates(loadUpdate(LOAD, 100_000, 10_000))));
 
         final Output explicitOutput;
         try (PowerGridModel model = new PowerGridModel(explicit)) {
@@ -282,8 +282,8 @@ class PowerGridModelNetworkTest {
     private static Updates oneFeasibleAndOneInfeasibleUpdate() {
 
         return updates(
-            update(measurements(), setpoints(sourceSetpoint(SOURCE, 1.0), loadSetpoint(LOAD, 100_000, 10_000))),
-            update(measurements(), setpoints(sourceSetpoint(SOURCE, 1.0), loadSetpoint(LOAD, 1e12, 1e11))));
+            update(sensorUpdates(), applianceUpdates(sourceUpdate(SOURCE, 1.0), loadUpdate(LOAD, 100_000, 10_000))),
+            update(sensorUpdates(), applianceUpdates(sourceUpdate(SOURCE, 1.0), loadUpdate(LOAD, 1e12, 1e11))));
     }
 
     @ParameterizedTest
@@ -318,8 +318,8 @@ class PowerGridModelNetworkTest {
             exception = assertThrows(BatchCalculationException.class, () -> model.calculatePowerFlow(updates, options));
 
             // Then the model can still be used afterwards
-            final Updates feasible = updates(update(measurements(),
-                setpoints(sourceSetpoint(SOURCE, 1.0), loadSetpoint(LOAD, 100_000, 10_000))));
+            final Updates feasible = updates(update(sensorUpdates(),
+                applianceUpdates(sourceUpdate(SOURCE, 1.0), loadUpdate(LOAD, 100_000, 10_000))));
             assertEquals(1, model.calculatePowerFlow(feasible).size());
         }
 

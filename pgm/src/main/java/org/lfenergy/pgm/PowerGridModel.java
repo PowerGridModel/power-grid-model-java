@@ -34,12 +34,12 @@ import org.lfenergy.pgm.output.Output;
 import org.lfenergy.pgm.output.SymOutput;
 import org.lfenergy.pgm.output.SymPowerSensorOutput;
 import org.lfenergy.pgm.output.SymVoltageSensorOutput;
-import org.lfenergy.pgm.update.Measurement;
-import org.lfenergy.pgm.update.Measurement.SymPowerSensorMeasurement;
-import org.lfenergy.pgm.update.Measurement.SymVoltageSensorMeasurement;
-import org.lfenergy.pgm.update.Setpoint;
-import org.lfenergy.pgm.update.Setpoint.SourceSetpoint;
-import org.lfenergy.pgm.update.Setpoint.SymLoadSetpoint;
+import org.lfenergy.pgm.update.ApplianceUpdate;
+import org.lfenergy.pgm.update.ApplianceUpdate.SourceUpdate;
+import org.lfenergy.pgm.update.ApplianceUpdate.SymLoadGenUpdate;
+import org.lfenergy.pgm.update.SensorUpdate;
+import org.lfenergy.pgm.update.SensorUpdate.SymPowerSensorUpdate;
+import org.lfenergy.pgm.update.SensorUpdate.SymVoltageSensorUpdate;
 import org.lfenergy.pgm.update.Update;
 import org.lfenergy.pgm.update.Updates;
 
@@ -155,7 +155,7 @@ public final class PowerGridModel implements AutoCloseable {
     /**
      * Calculates power-flow updates as one native batch, in input order.
      *
-     * @param updates measurements and setpoints per update
+     * @param updates sensor and appliance updates for each scenario
      * @param options solver and batch execution settings
      */
     public List<SymOutput> calculatePowerFlow(
@@ -185,7 +185,7 @@ public final class PowerGridModel implements AutoCloseable {
      * Calculates state-estimation updates as one native batch, in input order.
      * PGM checks whether the measurements make the energized grid observable.
      *
-     * @param updates measurements and setpoints per update
+     * @param updates sensor and appliance updates for each scenario
      * @param options solver and batch execution settings
      */
     public List<SymOutput> calculateStateEstimation(
@@ -224,17 +224,17 @@ public final class PowerGridModel implements AutoCloseable {
      */
     private void requirePowerFlowValues(final List<Update> updates) {
 
-        final Set<Integer> loadSetpoints = setpointIds(updates.getFirst(), SymLoadSetpoint.class);
+        final Set<Integer> loadUpdateIds = applianceUpdateIds(updates.getFirst(), SymLoadGenUpdate.class);
         for (SymLoad load : input.symLoads()) {
-            if ((load.pSpecified() == null || load.qSpecified() == null) && !loadSetpoints.contains(load.id())) {
+            if ((load.pSpecified() == null || load.qSpecified() == null) && !loadUpdateIds.contains(load.id())) {
                 throw new IllegalArgumentException(
                     "Power flow requires active and reactive power for load %d in the model input or in its update"
                         .formatted(load.id()));
             }
         }
-        final Set<Integer> sourceSetpoints = setpointIds(updates.getFirst(), SourceSetpoint.class);
+        final Set<Integer> sourceUpdateIds = applianceUpdateIds(updates.getFirst(), SourceUpdate.class);
         for (Source source : input.sources()) {
-            if (source.uRef() == null && !sourceSetpoints.contains(source.id())) {
+            if (source.uRef() == null && !sourceUpdateIds.contains(source.id())) {
                 throw new IllegalArgumentException(
                     "Power flow requires a reference voltage for source %d in the model input or in its update"
                         .formatted(source.id()));
@@ -242,14 +242,14 @@ public final class PowerGridModel implements AutoCloseable {
         }
     }
 
-    private static Set<Integer> setpointIds(
+    private static Set<Integer> applianceUpdateIds(
         final Update update,
-        final Class<? extends Setpoint> type
+        final Class<? extends ApplianceUpdate> type
     ) {
 
-        return update.setpoints().stream()
+        return update.applianceUpdates().stream()
             .filter(type::isInstance)
-            .map(Setpoint::id)
+            .map(ApplianceUpdate::id)
             .collect(Collectors.toSet());
     }
 
@@ -418,37 +418,37 @@ public final class PowerGridModel implements AutoCloseable {
         for (ApplianceOutputColumns applianceOutput : output.appliances()) {
             readApplianceOutputs(applianceOutput, updateIndex, updateCount, applianceOutputs);
         }
-        final Map<Integer, SymVoltageSensorMeasurement> voltageMeasurements =
-            measurementsById(update, SymVoltageSensorMeasurement.class);
+        final Map<Integer, SymVoltageSensorUpdate> voltageUpdates =
+            sensorUpdatesById(update, SymVoltageSensorUpdate.class);
         final List<SymVoltageSensorOutput> voltageSensorOutputs = new ArrayList<>();
         readSensorOutputs(output.voltageSensors(), updateIndex, updateCount, (sensorId, sensorEnergized, first, second) -> {
-            final @Nullable SymVoltageSensorMeasurement measurement = voltageMeasurements.get(sensorId);
+            final @Nullable SymVoltageSensorUpdate sensorUpdate = voltageUpdates.get(sensorId);
             voltageSensorOutputs.add(new SymVoltageSensorOutput(sensorId, sensorEnergized,
-                residual(measurement == null ? null : measurement.uMeasured(), first),
-                residual(measurement == null ? null : measurement.uAngleMeasured(), second)));
+                residual(sensorUpdate == null ? null : sensorUpdate.uMeasured(), first),
+                residual(sensorUpdate == null ? null : sensorUpdate.uAngleMeasured(), second)));
         });
-        final Map<Integer, SymPowerSensorMeasurement> powerMeasurements =
-            measurementsById(update, SymPowerSensorMeasurement.class);
+        final Map<Integer, SymPowerSensorUpdate> powerUpdates =
+            sensorUpdatesById(update, SymPowerSensorUpdate.class);
         final List<SymPowerSensorOutput> powerSensorOutputs = new ArrayList<>();
         readSensorOutputs(output.powerSensors(), updateIndex, updateCount, (sensorId, sensorEnergized, first, second) -> {
-            final @Nullable SymPowerSensorMeasurement measurement = powerMeasurements.get(sensorId);
+            final @Nullable SymPowerSensorUpdate sensorUpdate = powerUpdates.get(sensorId);
             powerSensorOutputs.add(new SymPowerSensorOutput(sensorId, sensorEnergized,
-                residual(measurement == null ? null : measurement.pMeasured(), first),
-                residual(measurement == null ? null : measurement.qMeasured(), second)));
+                residual(sensorUpdate == null ? null : sensorUpdate.pMeasured(), first),
+                residual(sensorUpdate == null ? null : sensorUpdate.qMeasured(), second)));
         });
         return new Output(readNodeOutputs(output.nodes(), updateIndex), branchOutputs, applianceOutputs,
             voltageSensorOutputs, powerSensorOutputs);
     }
 
-    private static <T extends Measurement> Map<Integer, T> measurementsById(
+    private static <T extends SensorUpdate> Map<Integer, T> sensorUpdatesById(
         final Update update,
         final Class<T> type
     ) {
 
-        return update.measurements().stream()
+        return update.sensorUpdates().stream()
             .filter(type::isInstance)
             .map(type::cast)
-            .collect(Collectors.toMap(Measurement::id, Function.identity()));
+            .collect(Collectors.toMap(SensorUpdate::id, Function.identity()));
     }
 
     /**
@@ -629,12 +629,10 @@ public final class PowerGridModel implements AutoCloseable {
             ensureNoError(handle);
             requireNative(dataset, "create update dataset");
             final Columns columns = new Columns(handle, dataset, arena);
-            addVoltageSensorMeasurements(columns,
-                measurementsOf(updates, SymVoltageSensorMeasurement.class), updateCount);
-            addPowerSensorMeasurements(columns,
-                measurementsOf(updates, SymPowerSensorMeasurement.class), updateCount);
-            addLoadSetpoints(columns, setpointsOf(updates, SymLoadSetpoint.class), updateCount);
-            addSourceSetpoints(columns, setpointsOf(updates, SourceSetpoint.class), updateCount);
+            addVoltageSensorUpdates(columns, sensorUpdatesOf(updates, SymVoltageSensorUpdate.class), updateCount);
+            addPowerSensorUpdates(columns, sensorUpdatesOf(updates, SymPowerSensorUpdate.class), updateCount);
+            addLoadUpdates(columns, applianceUpdatesOf(updates, SymLoadGenUpdate.class), updateCount);
+            addSourceUpdates(columns, applianceUpdatesOf(updates, SourceUpdate.class), updateCount);
             return dataset;
         } catch (RuntimeException e) {
             PowerGridModelC.PGM_destroy_dataset_const(dataset);
@@ -642,20 +640,20 @@ public final class PowerGridModel implements AutoCloseable {
         }
     }
 
-    private static <T extends Measurement> List<T> measurementsOf(
+    private static <T extends SensorUpdate> List<T> sensorUpdatesOf(
         final List<Update> updates,
         final Class<T> type
     ) {
 
-        return valuesOf(updates, Update::measurements, type, Measurement::id);
+        return valuesOf(updates, Update::sensorUpdates, type, SensorUpdate::id);
     }
 
-    private static <T extends Setpoint> List<T> setpointsOf(
+    private static <T extends ApplianceUpdate> List<T> applianceUpdatesOf(
         final List<Update> updates,
         final Class<T> type
     ) {
 
-        return valuesOf(updates, Update::setpoints, type, Setpoint::id);
+        return valuesOf(updates, Update::applianceUpdates, type, ApplianceUpdate::id);
     }
 
     private static <T> List<T> valuesOf(
@@ -673,56 +671,56 @@ public final class PowerGridModel implements AutoCloseable {
             .toList();
     }
 
-    private static void addVoltageSensorMeasurements(
+    private static void addVoltageSensorUpdates(
         final Columns columns,
-        final List<SymVoltageSensorMeasurement> measurements,
+        final List<SymVoltageSensorUpdate> sensorUpdates,
         final int updates
     ) {
 
-        final Columns.Component<SymVoltageSensorMeasurement> sensor =
-            columns.component(SYM_VOLTAGE_SENSOR, measurements, updates);
-        sensor.ints("id", SymVoltageSensorMeasurement::id);
+        final Columns.Component<SymVoltageSensorUpdate> sensor =
+            columns.component(SYM_VOLTAGE_SENSOR, sensorUpdates, updates);
+        sensor.ints("id", SymVoltageSensorUpdate::id);
         sensor.doubles("u_sigma", u -> sigma(u.uMeasured(), u.uSigma()));
         sensor.doubles("u_measured", u -> valueOrZero(u.uMeasured()));
-        sensor.optionalDoubles("u_angle_measured", SymVoltageSensorMeasurement::uAngleMeasured);
+        sensor.optionalDoubles("u_angle_measured", SymVoltageSensorUpdate::uAngleMeasured);
     }
 
-    private static void addPowerSensorMeasurements(
+    private static void addPowerSensorUpdates(
         final Columns columns,
-        final List<SymPowerSensorMeasurement> measurements,
+        final List<SymPowerSensorUpdate> sensorUpdates,
         final int updates
     ) {
 
-        final Columns.Component<SymPowerSensorMeasurement> sensor =
-            columns.component(SYM_POWER_SENSOR, measurements, updates);
-        sensor.ints("id", SymPowerSensorMeasurement::id);
+        final Columns.Component<SymPowerSensorUpdate> sensor =
+            columns.component(SYM_POWER_SENSOR, sensorUpdates, updates);
+        sensor.ints("id", SymPowerSensorUpdate::id);
         sensor.doubles("p_sigma", p -> sigma(p.pMeasured(), p.pSigma()));
         sensor.doubles("q_sigma", p -> sigma(p.qMeasured(), p.qSigma()));
         sensor.doubles("p_measured", p -> valueOrZero(p.pMeasured()));
         sensor.doubles("q_measured", p -> valueOrZero(p.qMeasured()));
     }
 
-    private static void addLoadSetpoints(
+    private static void addLoadUpdates(
         final Columns columns,
-        final List<SymLoadSetpoint> setpoints,
+        final List<SymLoadGenUpdate> applianceUpdates,
         final int updates
     ) {
 
-        final Columns.Component<SymLoadSetpoint> load = columns.component(SYM_LOAD, setpoints, updates);
-        load.ints("id", SymLoadSetpoint::id);
-        load.doubles("p_specified", SymLoadSetpoint::pSpecified);
-        load.doubles("q_specified", SymLoadSetpoint::qSpecified);
+        final Columns.Component<SymLoadGenUpdate> load = columns.component(SYM_LOAD, applianceUpdates, updates);
+        load.ints("id", SymLoadGenUpdate::id);
+        load.doubles("p_specified", SymLoadGenUpdate::pSpecified);
+        load.doubles("q_specified", SymLoadGenUpdate::qSpecified);
     }
 
-    private static void addSourceSetpoints(
+    private static void addSourceUpdates(
         final Columns columns,
-        final List<SourceSetpoint> setpoints,
+        final List<SourceUpdate> applianceUpdates,
         final int updates
     ) {
 
-        final Columns.Component<SourceSetpoint> source = columns.component(SOURCE, setpoints, updates);
-        source.ints("id", SourceSetpoint::id);
-        source.doubles("u_ref", SourceSetpoint::uRef);
+        final Columns.Component<SourceUpdate> source = columns.component(SOURCE, applianceUpdates, updates);
+        source.ints("id", SourceUpdate::id);
+        source.doubles("u_ref", SourceUpdate::uRef);
     }
 
     /**

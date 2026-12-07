@@ -16,7 +16,7 @@ import org.lfenergy.pgm.output.Output;
 import org.lfenergy.pgm.output.SymOutput;
 import org.lfenergy.pgm.output.SymPowerSensorOutput;
 import org.lfenergy.pgm.output.SymVoltageSensorOutput;
-import org.lfenergy.pgm.update.Measurement.SymPowerSensorMeasurement;
+import org.lfenergy.pgm.update.SensorUpdate.SymPowerSensorUpdate;
 import org.lfenergy.pgm.update.Updates;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -35,14 +35,14 @@ import static org.lfenergy.pgm.fixtures.InputFixtures.source;
 import static org.lfenergy.pgm.fixtures.InputFixtures.voltageSensor;
 import static org.lfenergy.pgm.fixtures.OutputLookup.applianceOf;
 import static org.lfenergy.pgm.fixtures.OutputLookup.outputOf;
-import static org.lfenergy.pgm.fixtures.UpdateFixtures.loadSetpoint;
-import static org.lfenergy.pgm.fixtures.UpdateFixtures.measurements;
-import static org.lfenergy.pgm.fixtures.UpdateFixtures.powerMeasurement;
-import static org.lfenergy.pgm.fixtures.UpdateFixtures.setpoints;
-import static org.lfenergy.pgm.fixtures.UpdateFixtures.sourceSetpoint;
+import static org.lfenergy.pgm.fixtures.UpdateFixtures.applianceUpdates;
+import static org.lfenergy.pgm.fixtures.UpdateFixtures.loadUpdate;
+import static org.lfenergy.pgm.fixtures.UpdateFixtures.powerSensorUpdate;
+import static org.lfenergy.pgm.fixtures.UpdateFixtures.sensorUpdates;
+import static org.lfenergy.pgm.fixtures.UpdateFixtures.sourceUpdate;
 import static org.lfenergy.pgm.fixtures.UpdateFixtures.update;
 import static org.lfenergy.pgm.fixtures.UpdateFixtures.updates;
-import static org.lfenergy.pgm.fixtures.UpdateFixtures.voltageMeasurement;
+import static org.lfenergy.pgm.fixtures.UpdateFixtures.voltageSensorUpdate;
 
 class PowerGridModelTest {
 
@@ -82,15 +82,15 @@ class PowerGridModelTest {
         final double reactivePower = 200;
         final Updates updates = updates(
             update(
-                measurements(
-                    voltageMeasurement(VOLTAGE_SENSOR, 1, 400, 0.0),
-                    powerMeasurement(POWER_SENSOR, firstActivePower, reactivePower, 10, 10)),
-                setpoints(loadSetpoint(LOAD, firstActivePower, reactivePower))),
+                sensorUpdates(
+                    voltageSensorUpdate(VOLTAGE_SENSOR, 1, 400, 0.0),
+                    powerSensorUpdate(POWER_SENSOR, firstActivePower, reactivePower, 10, 10)),
+                applianceUpdates(loadUpdate(LOAD, firstActivePower, reactivePower))),
             update(
-                measurements(
-                    voltageMeasurement(VOLTAGE_SENSOR, 1, 400, 0.0),
-                    powerMeasurement(POWER_SENSOR, secondActivePower, reactivePower, 10, 10)),
-                setpoints(loadSetpoint(LOAD, secondActivePower, reactivePower))));
+                sensorUpdates(
+                    voltageSensorUpdate(VOLTAGE_SENSOR, 1, 400, 0.0),
+                    powerSensorUpdate(POWER_SENSOR, secondActivePower, reactivePower, 10, 10)),
+                applianceUpdates(loadUpdate(LOAD, secondActivePower, reactivePower))));
 
         // When the power flow is calculated
         final List<SymOutput> outputs;
@@ -131,8 +131,8 @@ class PowerGridModelTest {
     }
 
     @Test
-    void appliesSetpointsByIdRegardlessOfTheirOrderInAnUpdate() {
-        // Given two loads on one node and two updates that list the same setpoints in another order
+    void appliesApplianceUpdatesByIdRegardlessOfTheirOrder() {
+        // Given two loads on one node and two updates that list the same appliance updates in a different order
         final int otherLoad = 6;
         final Input input = input()
             .with(node(NODE, 400))
@@ -142,15 +142,15 @@ class PowerGridModelTest {
             .build();
         final Updates updates = updates(
             update(
-                measurements(),
-                setpoints(
-                    loadSetpoint(LOAD, 1_000, 100),
-                    loadSetpoint(otherLoad, 3_000, 300))),
+                sensorUpdates(),
+                applianceUpdates(
+                    loadUpdate(LOAD, 1_000, 100),
+                    loadUpdate(otherLoad, 3_000, 300))),
             update(
-                measurements(),
-                setpoints(
-                    loadSetpoint(otherLoad, 3_000, 300),
-                    loadSetpoint(LOAD, 1_000, 100))));
+                sensorUpdates(),
+                applianceUpdates(
+                    loadUpdate(otherLoad, 3_000, 300),
+                    loadUpdate(LOAD, 1_000, 100))));
 
         // When the power flow is calculated
         final List<SymOutput> outputs;
@@ -158,7 +158,7 @@ class PowerGridModelTest {
             outputs = model.calculatePowerFlow(updates);
         }
 
-        // Then each load draws its own setpoint in both updates
+        // Then each load draws its specified power in both updates
         for (final SymOutput symOutput : outputs) {
             final List<ApplianceOutput> loads = outputOf(symOutput).appliances().stream()
                 .filter(a -> a.type() == ApplianceType.SYM_LOAD)
@@ -180,15 +180,15 @@ class PowerGridModelTest {
         final double reactivePower = 200;
         final Updates updates = updates(
             update(
-                measurements(
-                    voltageMeasurement(VOLTAGE_SENSOR, 1, 400, 0.0),
-                    powerMeasurement(POWER_SENSOR, firstActivePower, reactivePower, 10, 10)),
-                setpoints()),
+                sensorUpdates(
+                    voltageSensorUpdate(VOLTAGE_SENSOR, 1, 400, 0.0),
+                    powerSensorUpdate(POWER_SENSOR, firstActivePower, reactivePower, 10, 10)),
+                applianceUpdates()),
             update(
-                measurements(
-                    voltageMeasurement(VOLTAGE_SENSOR, 1, 400, 0.0),
-                    powerMeasurement(POWER_SENSOR, secondActivePower, reactivePower, 10, 10)),
-                setpoints()));
+                sensorUpdates(
+                    voltageSensorUpdate(VOLTAGE_SENSOR, 1, 400, 0.0),
+                    powerSensorUpdate(POWER_SENSOR, secondActivePower, reactivePower, 10, 10)),
+                applianceUpdates()));
 
         // When the state is estimated
         final List<SymOutput> outputs;
@@ -221,15 +221,15 @@ class PowerGridModelTest {
         final double reactivePower = 200;
         final Updates updates = updates(
             update(
-                measurements(
-                    voltageMeasurement(VOLTAGE_SENSOR, 0.01, 400, 0.0),
-                    powerMeasurement(POWER_SENSOR, activePower, reactivePower, 10, 10)),
-                setpoints()),
+                sensorUpdates(
+                    voltageSensorUpdate(VOLTAGE_SENSOR, 0.01, 400, 0.0),
+                    powerSensorUpdate(POWER_SENSOR, activePower, reactivePower, 10, 10)),
+                applianceUpdates()),
             update(
-                measurements(
-                    voltageMeasurement(VOLTAGE_SENSOR, 0.01, 400, 0.5),
-                    powerMeasurement(POWER_SENSOR, activePower, reactivePower, 10, 10)),
-                setpoints()));
+                sensorUpdates(
+                    voltageSensorUpdate(VOLTAGE_SENSOR, 0.01, 400, 0.5),
+                    powerSensorUpdate(POWER_SENSOR, activePower, reactivePower, 10, 10)),
+                applianceUpdates()));
 
         final List<SymOutput> outputs;
         try (PowerGridModel model = new PowerGridModel(input)) {
@@ -245,7 +245,7 @@ class PowerGridModelTest {
     @Test
     void returnsOutputsThatCannotBeModified() {
         final Input input = singleNodeInputWithoutSensors();
-        final Updates updates = updates(update(measurements(), setpoints(loadSetpoint(LOAD, 1_000, 200))));
+        final Updates updates = updates(update(sensorUpdates(), applianceUpdates(loadUpdate(LOAD, 1_000, 200))));
 
         final List<SymOutput> outputs;
         try (PowerGridModel model = new PowerGridModel(input)) {
@@ -256,9 +256,9 @@ class PowerGridModelTest {
     }
 
     @Test
-    void calculatesPowerFlowForUpdateWithoutMeasurementsOrSetpoints() {
+    void calculatesPowerFlowForAnEmptyUpdate() {
         final Input input = singleNodeInputWithSensors();
-        final Updates updates = updates(update(measurements(), setpoints()));
+        final Updates updates = updates(update(sensorUpdates(), applianceUpdates()));
 
         final List<SymOutput> outputs;
         try (PowerGridModel model = new PowerGridModel(input)) {
@@ -272,7 +272,7 @@ class PowerGridModelTest {
     @Test
     void calculatesPowerFlowWithoutSensorsInInput() {
         final Input input = singleNodeInputWithoutSensors();
-        final Updates updates = updates(update(measurements(), setpoints(loadSetpoint(LOAD, 1_000, 200))));
+        final Updates updates = updates(update(sensorUpdates(), applianceUpdates(loadUpdate(LOAD, 1_000, 200))));
 
         final List<SymOutput> outputs;
         try (PowerGridModel model = new PowerGridModel(input)) {
@@ -291,7 +291,7 @@ class PowerGridModelTest {
             .with(node(NODE, 400))
             .with(new Source(SOURCE, NODE, 1.0, 1e10, false))
             .build();
-        final Updates updates = updates(update(measurements(), setpoints()));
+        final Updates updates = updates(update(sensorUpdates(), applianceUpdates()));
 
         try (PowerGridModel model = new PowerGridModel(input)) {
             final Output output = outputOf(model.calculateStateEstimation(updates).getFirst());
@@ -307,7 +307,7 @@ class PowerGridModelTest {
             .with(voltageSensor(VOLTAGE_SENSOR, NODE))
             .build();
         final Updates updates = updates(
-            update(measurements(voltageMeasurement(VOLTAGE_SENSOR, 1, 398, 0.0)), setpoints()));
+            update(sensorUpdates(voltageSensorUpdate(VOLTAGE_SENSOR, 1, 398, 0.0)), applianceUpdates()));
 
         try (PowerGridModel model = new PowerGridModel(input)) {
             final Output output = outputOf(model.calculateStateEstimation(updates).getFirst());
@@ -319,7 +319,7 @@ class PowerGridModelTest {
     @Test
     void reportsPgmObservabilityFailureWithoutMeasurements() {
         final Input input = singleNodeInputWithSensors();
-        final Updates updates = updates(update(measurements(), setpoints(loadSetpoint(LOAD, 1_000, 200))));
+        final Updates updates = updates(update(sensorUpdates(), applianceUpdates(loadUpdate(LOAD, 1_000, 200))));
 
         try (PowerGridModel model = new PowerGridModel(input)) {
             final SymOutput.Failure failure = assertInstanceOf(SymOutput.Failure.class,
@@ -333,14 +333,14 @@ class PowerGridModelTest {
         final PowerGridModel model = new PowerGridModel(singleNodeInputWithoutSensors());
         model.close();
         model.close();
-        final Updates updates = updates(update(measurements(), setpoints(loadSetpoint(LOAD, 1_000, 200))));
+        final Updates updates = updates(update(sensorUpdates(), applianceUpdates(loadUpdate(LOAD, 1_000, 200))));
 
         assertThrows(IllegalStateException.class, () -> model.calculatePowerFlow(updates));
     }
 
     @Test
     void rejectsNullArguments() {
-        final Updates updates = updates(update(measurements(), setpoints(loadSetpoint(LOAD, 1_000, 200))));
+        final Updates updates = updates(update(sensorUpdates(), applianceUpdates(loadUpdate(LOAD, 1_000, 200))));
         final Input input = singleNodeInputWithSensors();
 
         assertThrows(NullPointerException.class, () -> new PowerGridModel(null));
@@ -363,7 +363,7 @@ class PowerGridModelTest {
     @Test
     void acceptsAnExplicitSystemFrequency() {
         final Input input = singleNodeInputWithoutSensors();
-        final Updates updates = updates(update(measurements(), setpoints(loadSetpoint(LOAD, 1_000, 200))));
+        final Updates updates = updates(update(sensorUpdates(), applianceUpdates(loadUpdate(LOAD, 1_000, 200))));
 
         final List<SymOutput> outputs;
         try (PowerGridModel model = new PowerGridModel(input, 60.0)) {
@@ -377,10 +377,10 @@ class PowerGridModelTest {
     void rejectsMethodsThatDoNotFitTheCalculation() {
         final Input input = singleNodeInputWithSensors();
         final Updates updates = updates(update(
-            measurements(
-                voltageMeasurement(VOLTAGE_SENSOR, 1, 400, 0.0),
-                powerMeasurement(POWER_SENSOR, 1_000, 200, 10, 10)),
-            setpoints()));
+            sensorUpdates(
+                voltageSensorUpdate(VOLTAGE_SENSOR, 1, 400, 0.0),
+                powerSensorUpdate(POWER_SENSOR, 1_000, 200, 10, 10)),
+            applianceUpdates()));
         final CalculationOptions iterativeLinear = new CalculationOptions(CalculationMethod.ITERATIVE_LINEAR, 1e-8, 20);
         final CalculationOptions linear = new CalculationOptions(CalculationMethod.LINEAR, 1e-8, 20);
 
@@ -401,15 +401,15 @@ class PowerGridModelTest {
     }
 
     @Test
-    void calculatesPowerFlowWithLoadPowerAndReferenceVoltageOnlyAsSetpoints() {
+    void calculatesPowerFlowWithLoadPowerAndReferenceVoltageOnlyInUpdates() {
         final Input input = input()
             .with(node(NODE, 400))
             .with(new Source(SOURCE, NODE, null, null, true))
             .with(new SymLoad(LOAD, NODE, LoadGenType.CONSTANT_POWER, null, null, true))
             .build();
         final Updates updates = updates(update(
-            measurements(),
-            setpoints(sourceSetpoint(SOURCE, 1.05), loadSetpoint(LOAD, 1_000, 200))));
+            sensorUpdates(),
+            applianceUpdates(sourceUpdate(SOURCE, 1.05), loadUpdate(LOAD, 1_000, 200))));
 
         final List<SymOutput> outputs;
         try (PowerGridModel model = new PowerGridModel(input)) {
@@ -428,7 +428,7 @@ class PowerGridModelTest {
             .with(source(SOURCE, NODE, 1e10))
             .with(new SymLoad(LOAD, NODE, LoadGenType.CONSTANT_POWER, null, null, true))
             .build();
-        final Updates updates = updates(update(measurements(), setpoints()));
+        final Updates updates = updates(update(sensorUpdates(), applianceUpdates()));
 
         try (PowerGridModel model = new PowerGridModel(input)) {
             final IllegalArgumentException error =
@@ -447,7 +447,7 @@ class PowerGridModelTest {
             .with(new Source(SOURCE, NODE, null, 1e10, true))
             .with(constantPowerLoad(LOAD, NODE))
             .build();
-        final Updates updates = updates(update(measurements(), setpoints(loadSetpoint(LOAD, 1_000, 200))));
+        final Updates updates = updates(update(sensorUpdates(), applianceUpdates(loadUpdate(LOAD, 1_000, 200))));
 
         try (PowerGridModel model = new PowerGridModel(input)) {
             final IllegalArgumentException error =
@@ -469,10 +469,10 @@ class PowerGridModelTest {
             .with(powerSensor(POWER_SENSOR, LOAD, MeasuredTerminalType.LOAD))
             .build();
         final Updates updates = updates(update(
-            measurements(
-                voltageMeasurement(VOLTAGE_SENSOR, 1, 400, 0.0),
-                powerMeasurement(POWER_SENSOR, 1_000, 200, 10, 10)),
-            setpoints()));
+            sensorUpdates(
+                voltageSensorUpdate(VOLTAGE_SENSOR, 1, 400, 0.0),
+                powerSensorUpdate(POWER_SENSOR, 1_000, 200, 10, 10)),
+            applianceUpdates()));
 
         final List<SymOutput> outputs;
         try (PowerGridModel model = new PowerGridModel(input)) {
@@ -486,10 +486,10 @@ class PowerGridModelTest {
     void returnsNoResidualForValuesThatWereNotMeasured() {
         final Input input = singleNodeInputWithSensors();
         final Updates updates = updates(update(
-            measurements(
-                voltageMeasurement(VOLTAGE_SENSOR, 1, 400, 0.0),
-                new SymPowerSensorMeasurement(POWER_SENSOR, null, 200.0, 10, 10)),
-            setpoints()));
+            sensorUpdates(
+                voltageSensorUpdate(VOLTAGE_SENSOR, 1, 400, 0.0),
+                new SymPowerSensorUpdate(POWER_SENSOR, null, 200.0, 10, 10)),
+            applianceUpdates()));
 
         final List<SymOutput> outputs;
         try (PowerGridModel model = new PowerGridModel(input)) {
@@ -505,10 +505,10 @@ class PowerGridModelTest {
     void returnsNoAngleResidualForAMagnitudeOnlyVoltageMeasurement() {
         final Input input = singleNodeInputWithSensors();
         final Updates updates = updates(update(
-            measurements(
-                voltageMeasurement(VOLTAGE_SENSOR, 1, 400),
-                powerMeasurement(POWER_SENSOR, 1_000, 200, 10, 10)),
-            setpoints()));
+            sensorUpdates(
+                voltageSensorUpdate(VOLTAGE_SENSOR, 1, 400),
+                powerSensorUpdate(POWER_SENSOR, 1_000, 200, 10, 10)),
+            applianceUpdates()));
 
         final List<SymOutput> outputs;
         try (PowerGridModel model = new PowerGridModel(input)) {
@@ -534,15 +534,15 @@ class PowerGridModelTest {
     void rejectsNaNInMeasurements() {
         final Input input = singleNodeInputWithSensors();
         final Updates nanStandardDeviation = updates(update(
-            measurements(
-                voltageMeasurement(VOLTAGE_SENSOR, Double.NaN, 400),
-                powerMeasurement(POWER_SENSOR, 1_000, 200, 10, 10)),
-            setpoints()));
+            sensorUpdates(
+                voltageSensorUpdate(VOLTAGE_SENSOR, Double.NaN, 400),
+                powerSensorUpdate(POWER_SENSOR, 1_000, 200, 10, 10)),
+            applianceUpdates()));
         final Updates nanAngle = updates(update(
-            measurements(
-                voltageMeasurement(VOLTAGE_SENSOR, 1, 400, Double.NaN),
-                powerMeasurement(POWER_SENSOR, 1_000, 200, 10, 10)),
-            setpoints()));
+            sensorUpdates(
+                voltageSensorUpdate(VOLTAGE_SENSOR, 1, 400, Double.NaN),
+                powerSensorUpdate(POWER_SENSOR, 1_000, 200, 10, 10)),
+            applianceUpdates()));
 
         try (PowerGridModel model = new PowerGridModel(input)) {
             assertThrows(IllegalArgumentException.class, () -> model.calculateStateEstimation(nanStandardDeviation));
